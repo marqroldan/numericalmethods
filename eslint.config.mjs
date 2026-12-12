@@ -11,7 +11,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}'],
     plugins: {
       'react-hooks': reactHooks,
     },
@@ -60,7 +60,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.{js,cjs,mjs}'],
+    files: ['*.{js,cjs,mjs,mts,cts}'],
     languageOptions: {
       globals: {
         ...globals.node,

@@ -1,7 +1,7 @@
 import './styles.scss';
 import React from 'react';
 import * as MathUtils from '@Utils/math';
-import { IterationObject, MethodSettings } from '@Methods/NumericalMethod';
+import type { IterationObject, MethodSettings } from '@Methods/NumericalMethod';
 import { ERROR_CONSTANTS, ERROR_MESSAGES } from '@Methods/constants';
 import Text from '@Components/Text';
 

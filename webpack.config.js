@@ -132,6 +132,26 @@ module.exports = (_, argv = {}) => {
       }),
     ],
 
+    optimization: {
+      splitChunks: {
+        chunks: 'all',
+        cacheGroups: {
+          vendors: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            chunks: 'all',
+          },
+        },
+      },
+    },
+
+    performance: {
+      // The React runtime is ~217 KiB raw and ~70 KiB gzipped; keep the
+      // budget explicit so the build fails only on genuine regressions.
+      maxAssetSize: 300 * 1024,
+      maxEntrypointSize: 300 * 1024,
+    },
+
     devtool: isProduction ? false : 'eval-cheap-module-source-map',
 
     devServer: {

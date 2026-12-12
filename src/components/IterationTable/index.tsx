@@ -1,6 +1,6 @@
 import './styles.scss';
 import React from 'react';
-import { IterationObject, MethodSettings } from '@Methods/NumericalMethod';
+import type { IterationObject, MethodSettings } from '@Methods/NumericalMethod';
 import IterationRow from '@Components/IterationRow';
 
 interface Props {

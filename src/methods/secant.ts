@@ -1,4 +1,5 @@
-import NumericalMethod, { IterationResult } from './NumericalMethod';
+import NumericalMethod from './NumericalMethod';
+import type { IterationResult } from './NumericalMethod';
 
 export default class Secant extends NumericalMethod {
   constructor() {

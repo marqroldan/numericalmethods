@@ -23,6 +23,7 @@ https://marqroldan.github.io/numericalmethods/
 - webpack 5 + Babel 8
 - Dart Sass
 - ESLint 10 (flat config) + Prettier 3
+- Vitest 5 + GitHub Actions CI
 
 ### Requirements
 
@@ -44,7 +45,12 @@ The development server runs on http://localhost:3000.
 npm run check-types
 npm run lint
 npm run format:check
+npm test
+npm run verify   # all of the above plus the production build
+npm run audit
 ```
+
+CI runs `npm run verify` and `npm run audit` on every push and pull request.
 
 ### Production build
 
@@ -60,7 +66,9 @@ npm run deploy
 
 ### Security
 
-- `npm audit` reports zero known vulnerabilities.
+- `npm audit` reports zero known vulnerabilities, and CI fails on any new one.
+- The numerical methods, input bounds, and settings sanitizers are covered by
+  Vitest regression tests.
 - Dependencies are pinned by `package-lock.json`; install with `npm ci`.
 - The package is marked `private` to prevent accidental publishing.
 - `.npmrc` disables dependency lifecycle scripts during install.

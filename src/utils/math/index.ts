@@ -1,4 +1,4 @@
-import * as MathInterfaces from './interfaces';
+import type * as MathInterfaces from './interfaces';
 
 /** Number.prototype.toFixed accepts at most 100 digits after the decimal point. */
 export const MAX_DECIMAL_PLACES = 100;

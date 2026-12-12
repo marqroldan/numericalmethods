@@ -1,7 +1,7 @@
 import './styles.scss';
 import React from 'react';
 import { countPossibleRoots, coefficientsFactory } from '@Utils/math';
-import { IPossibleRoots } from '@Utils/math/interfaces';
+import type { IPossibleRoots } from '@Utils/math/interfaces';
 import Text from '@Components/Text';
 
 interface Props {

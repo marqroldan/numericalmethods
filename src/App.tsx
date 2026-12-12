@@ -2,10 +2,8 @@ import '@Styles/main.scss';
 
 import React from 'react';
 
-import NumericalMethods, {
-  NumericalMethod,
-  NumericalMethodTypes,
-} from '@Methods';
+import NumericalMethods from '@Methods';
+import type { NumericalMethod, NumericalMethodTypes } from '@Methods';
 
 import Header from '@Components/Header';
 import Main from '@Components/Main';

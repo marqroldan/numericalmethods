@@ -30,6 +30,10 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run check-types && npm run lint && npm run format:check && npm test && npm run build",
+    "audit": "npm audit --audit-level=low",
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
@@ -59,6 +63,7 @@
     "style-loader": "^4.0.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
     "webpack": "^5.113.0",
     "webpack-cli": "^7.3.3",
     "webpack-dev-server": "^6.2.1"
