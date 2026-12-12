@@ -11,7 +11,7 @@ interface Props {
   error?: keyof typeof ERROR_CONSTANTS;
 }
 
-const INVALIDVALUES = [undefined, null];
+const INVALID_VALUES = [undefined, null];
 
 const rowArrangement = [
   'iterationNumber',
@@ -23,23 +23,38 @@ const rowArrangement = [
   'f_largestNumber',
 ];
 
-const errorVMap = {
+const errorVMap: Record<string, string> = {
   largestNumber: 'largest',
   smallestNumber: 'smallest',
-} as { [key: string]: string };
+};
 
-const trackVMap = {
+const trackVMap: Record<string, string> = {
   right: 'largestNumber',
   left: 'smallestNumber',
   center: 'derivedNumber',
-} as { [key: string]: string };
+};
+
+const getTerminatingOperator = (settings: MethodSettings) => {
+  const condition = settings?.terminatingCondition;
+  const operator =
+    condition &&
+    Object.prototype.hasOwnProperty.call(MathUtils.mathOperators, condition)
+      ? MathUtils.mathOperators[condition]
+      : undefined;
+
+  return operator ?? MathUtils.mathOperators.lte;
+};
+
+const getSetting = (settings: MethodSettings, key: string) => {
+  return settings?.[key] ?? 0;
+};
 
 const derivedHandler = (key: string, data: Props, settings: MethodSettings) => {
   const roundedValue = MathUtils.round(
     data.f_derivedNumber,
-    settings.f_derivedNumber
+    getSetting(settings, 'f_derivedNumber'),
   );
-  const satisfied = Math.abs(roundedValue) == 0;
+  const satisfied = Math.abs(roundedValue) === 0;
 
   const style = !satisfied
     ? ['label', 'error', 'opacity07', 'status']
@@ -47,7 +62,7 @@ const derivedHandler = (key: string, data: Props, settings: MethodSettings) => {
 
   return (
     <>
-      {data[key].toFixed(settings[key])}
+      {MathUtils.safeToFixed(data[key], getSetting(settings, key))}
       <Text className={style.join(' ')}>
         {satisfied ? 'This is a root' : ''}
       </Text>
@@ -56,17 +71,20 @@ const derivedHandler = (key: string, data: Props, settings: MethodSettings) => {
 };
 
 const SLHandler = (key: string, data: Props, settings: MethodSettings) => {
-  const errorValues = data.errorValues;
+  const errorValues = data.errorValues ?? {
+    largest: 0,
+    smallest: 0,
+    fromZero: 0,
+  };
   const onSameTrack = trackVMap[data.track] === key;
+  const errorKey = errorVMap[key];
+  const rawErrorValue = errorKey ? errorValues[errorKey] : 0;
 
-  const roundedValue = MathUtils.round(
-    errorValues[errorVMap[key]],
-    settings.decimalNumbers
-  );
+  const roundedValue = MathUtils.round(rawErrorValue, settings?.decimalNumbers);
 
-  const satisfied = MathUtils.mathOperators[settings.terminatingCondition](
+  const satisfied = getTerminatingOperator(settings)(
     roundedValue,
-    settings.terminatingConditionValue
+    settings?.terminatingConditionValue,
   );
 
   const style = !satisfied
@@ -76,7 +94,7 @@ const SLHandler = (key: string, data: Props, settings: MethodSettings) => {
   return (
     <>
       <Text className={onSameTrack ? 'onSameTrack' : ''}>
-        {data[key].toFixed(settings[key])}
+        {MathUtils.safeToFixed(data[key], getSetting(settings, key))}
       </Text>
       <Text className={style.join(' ')}>(eA: {roundedValue})</Text>
     </>
@@ -86,10 +104,10 @@ const SLHandler = (key: string, data: Props, settings: MethodSettings) => {
 const fDerivedHandler = (
   key: string,
   data: Props,
-  settings: MethodSettings
+  settings: MethodSettings,
 ) => {
-  const roundedValue = MathUtils.round(data[key], settings[key]);
-  const satisfied = Math.abs(roundedValue) == 0;
+  const roundedValue = MathUtils.round(data[key], getSetting(settings, key));
+  const satisfied = Math.abs(roundedValue) === 0;
 
   const style = !satisfied
     ? ['label', 'error', 'opacity07', 'status']
@@ -97,90 +115,95 @@ const fDerivedHandler = (
 
   return (
     <>
-      {roundedValue.toFixed(settings[key])}
+      {MathUtils.safeToFixed(roundedValue, getSetting(settings, key))}
       <Text className={style.join(' ')}>{satisfied ? 'Satisfied' : ''}</Text>
     </>
   );
 };
 
-const typeHandlers = {
+const typeHandlers: Record<
+  string,
+  (key: string, data: Props, settings: MethodSettings) => React.ReactNode
+> = {
   f_derivedNumber: fDerivedHandler,
   derivedNumber: derivedHandler,
   smallestNumber: SLHandler,
   largestNumber: SLHandler,
   errorValues: (key: string, data: Props, settings: MethodSettings) => {
-    const errorValues = data[key];
+    const errorValues = data[key] ?? {
+      largest: 0,
+      smallest: 0,
+      fromZero: 0,
+    };
+
     const roundedLargest = MathUtils.round(
       errorValues.largest,
-      settings.decimalNumbers
+      settings?.decimalNumbers,
     );
     const roundedSmallest = MathUtils.round(
       errorValues.smallest,
-      settings.decimalNumbers
+      settings?.decimalNumbers,
     );
-    /*
-    const roundedFromZero = MathUtils.round(
-      data.fromZero,
-      settings.decimalNumbers + 3
-    );
-    */
+
+    const operator = getTerminatingOperator(settings);
 
     return (
       <>
         Smallest ({roundedSmallest}):{' '}
-        {MathUtils.mathOperators[settings.terminatingCondition](
-          roundedSmallest,
-          settings.terminatingConditionValue
-        )
+        {operator(roundedSmallest, settings?.terminatingConditionValue)
           ? 'YES'
           : 'No'}
         <br />
         Largest ({roundedLargest}):{' '}
-        {MathUtils.mathOperators[settings.terminatingCondition](
-          roundedLargest,
-          settings.terminatingConditionValue
-        )
+        {operator(roundedLargest, settings?.terminatingConditionValue)
           ? 'YES'
           : 'No'}
       </>
     );
   },
-} as { [key: string]: any };
+};
 
 export default class IterationRow extends React.PureComponent<
   Props & IterationObject
 > {
   render() {
+    const settings = this.props.settings ?? ({} as MethodSettings);
     const containerStyle = [
       'IterationRowContainer',
       ...(this.props.error ? ['IterationRowContainer--error'] : []),
     ].join(' ');
+
+    const errorMessage =
+      this.props.error &&
+      Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, this.props.error)
+        ? ERROR_MESSAGES[this.props.error]
+        : this.props.error;
 
     return (
       <div className={containerStyle}>
         <div className={'IterationRow'}>
           {rowArrangement.map((key, index) => (
             <div className={'IterationRow__col'} key={`${index}_`}>
-              {!INVALIDVALUES.includes(this.props[key])
+              {!INVALID_VALUES.includes(this.props[key])
                 ? typeHandlers[key]
-                  ? typeHandlers[key](key, this.props, this.props.settings)
-                  : this.props.settings[key]
-                  ? MathUtils.round(
-                      this.props[key],
-                      this.props.settings[key]
-                    ).toFixed(this.props.settings[key])
-                  : typeof this.props[key] === 'object'
-                  ? JSON.stringify(this.props[key])
-                  : this.props[key]
+                  ? typeHandlers[key](key, this.props, settings)
+                  : getSetting(settings, key)
+                    ? MathUtils.safeToFixed(
+                        this.props[key],
+                        getSetting(settings, key),
+                      )
+                    : typeof this.props[key] === 'object'
+                      ? JSON.stringify(this.props[key])
+                      : this.props[key]
                 : 'Unknown'}
             </div>
           ))}
         </div>
         {this.props.error ? (
           <div className={'IterationRowErrorText'}>
-            {ERROR_MESSAGES[this.props.error]
-              ? ERROR_MESSAGES[this.props.error]
-              : this.props.error}
+            {typeof errorMessage === 'string'
+              ? errorMessage
+              : String(errorMessage)}
           </div>
         ) : null}
       </div>

@@ -1,57 +1,153 @@
+const fs = require('fs');
 const path = require('path');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
-module.exports = {
-  // webpack will take the files from ./src/index
-  entry: './src/index',
+const { MiniHtmlWebpackPlugin } = require('mini-html-webpack-plugin');
 
-  // and output it into /dist as bundle.js
-  output: {
-    path: path.join(__dirname, '/dist'),
-    filename: 'bundle.js',
-  },
+const projectRoot = __dirname;
+const htmlTemplatePath = path.join(projectRoot, 'src', 'index.html');
 
-  // adding .ts and .tsx to resolve.extensions will help babel look for .ts and .tsx files to transpile
-  resolve: {
-    extensions: ['.ts', '.tsx', '.js'],
-    alias: {
-      '@Assets': path.resolve(__dirname, 'src/assets'),
-      '@Components': path.resolve(__dirname, 'src/components'),
-      '@Styles': path.resolve(__dirname, 'src/styles'),
-      '@Methods': path.resolve(__dirname, 'src/methods'),
-      '@Utils': path.resolve(__dirname, 'src/utils'),
+const escapeHtmlAttribute = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+/**
+ * Renders src/index.html and injects the JavaScript and stylesheet tags that
+ * webpack emitted for the entry point. Keeping this local avoids shipping an
+ * HTML-generation dependency with an unpatched parser in its tree.
+ */
+const renderHtml = ({ js = [], css = [], publicPath = '' } = {}) => {
+  const template = fs.readFileSync(htmlTemplatePath, 'utf8');
+  const styles = css
+    .map(
+      (file) =>
+        `<link rel="stylesheet" href="${escapeHtmlAttribute(
+          `${publicPath}${file}`,
+        )}">`,
+    )
+    .join('\n    ');
+  const scripts = js
+    .map(
+      (file) =>
+        `<script defer src="${escapeHtmlAttribute(
+          `${publicPath}${file}`,
+        )}"></script>`,
+    )
+    .join('\n    ');
+
+  return template
+    .replace('<!-- webpack:styles -->', () => styles)
+    .replace('<!-- webpack:scripts -->', () => scripts);
+};
+
+module.exports = (_, argv = {}) => {
+  const isProduction = (argv.mode || 'production') === 'production';
+
+  return {
+    entry: './src/index',
+
+    output: {
+      path: path.join(projectRoot, 'dist'),
+      filename: isProduction
+        ? 'assets/[name].[contenthash:8].js'
+        : 'assets/[name].js',
+      assetModuleFilename: 'assets/[name].[contenthash:8][ext]',
+      publicPath: 'auto',
+      clean: true,
     },
-  },
 
-  module: {
-    rules: [
-      // we use babel-loader to load our jsx and tsx files
-      {
-        test: /\.(ts|js)x?$/,
-        exclude: /node_modules/,
-        use: {
-          loader: 'babel-loader',
+    resolve: {
+      extensions: ['.tsx', '.ts', '.jsx', '.js'],
+      alias: {
+        '@Assets': path.resolve(projectRoot, 'src/assets'),
+        '@Components': path.resolve(projectRoot, 'src/components'),
+        '@Styles': path.resolve(projectRoot, 'src/styles'),
+        '@Methods': path.resolve(projectRoot, 'src/methods'),
+        '@Utils': path.resolve(projectRoot, 'src/utils'),
+      },
+    },
+
+    module: {
+      rules: [
+        {
+          test: /\.(ts|tsx|js|jsx)$/,
+          exclude: /node_modules/,
+          use: {
+            loader: 'babel-loader',
+          },
+        },
+        {
+          test: /\.(sa|sc|c)ss$/i,
+          use: [
+            'style-loader',
+            {
+              loader: 'css-loader',
+              options: {
+                importLoaders: 1,
+              },
+            },
+            {
+              loader: 'sass-loader',
+              options: {
+                sassOptions: {
+                  quietDeps: true,
+                  // The stylesheets still use @import, which Dart Sass
+                  // supports but warns about. Silence that one deprecation so
+                  // build output stays readable.
+                  silenceDeprecations: ['import'],
+                },
+              },
+            },
+          ],
+        },
+        {
+          test: /\.(png|jpe?g|gif|webp|avif)$/i,
+          type: 'asset',
+          parser: {
+            dataUrlCondition: {
+              maxSize: 100 * 1024,
+            },
+          },
+        },
+        {
+          test: /\.(woff2?|eot|ttf|otf)$/i,
+          type: 'asset/resource',
+          generator: {
+            filename: 'assets/fonts/[name].[contenthash:8][ext]',
+          },
+        },
+        {
+          test: /\.svg$/i,
+          type: 'asset/resource',
+        },
+      ],
+    },
+
+    plugins: [
+      new MiniHtmlWebpackPlugin({
+        filename: 'index.html',
+        template: renderHtml,
+      }),
+    ],
+
+    devtool: isProduction ? false : 'eval-cheap-module-source-map',
+
+    devServer: {
+      port: 3000,
+      hot: true,
+      open: true,
+      compress: true,
+      static: false,
+      client: {
+        overlay: {
+          errors: true,
+          warnings: false,
         },
       },
+    },
 
-      // css-loader to bundle all the css files into one file and style-loader to add all the styles  inside the style tag of the document
-      {
-        test: /\.(sa|sc|c)ss$/,
-        use: ['style-loader', 'css-loader', 'sass-loader'],
-      },
-      { test: /\.(png|jpg|jpeg|gif)$/, loader: 'url-loader?limit=100000' },
-      {
-        test: /\.woff(2)?(\?v=[0-9]\.[0-9]\.[0-9])?$/,
-        loader: 'url-loader?limit=10000&mimetype=application/font-woff',
-      },
-      {
-        test: /\.(ttf|eot|svg)(\?v=[0-9]\.[0-9]\.[0-9])?$/,
-        loader: 'file-loader',
-      },
-    ],
-  },
-  plugins: [
-    new HtmlWebpackPlugin({
-      template: './src/index.html',
-    }),
-  ],
+    stats: 'minimal',
+  };
 };

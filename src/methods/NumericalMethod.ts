@@ -38,10 +38,13 @@ export interface TerminatingConditions {
 }
 
 export type MethodSettings =
-  | TerminatingConditions
-  | Omit<IterationResult, 'errorValues'>;
+  TerminatingConditions | Omit<IterationResult, 'errorValues'>;
 
 export type IterationObject = IterationValue | IterationError | IterationResult;
+
+const DEFAULT_ITERATION_LIMIT = 99;
+const MAX_ITERATIONS = 1_000;
+const MAX_TERMINATING_CONDITION_INPUT_LENGTH = 32;
 
 export default class NumericalMethod {
   protected _errorList: string[] = [];
@@ -54,15 +57,20 @@ export default class NumericalMethod {
   }
 
   set terminatingCondition(operator: keyof typeof MathUtils.mathOperators) {
-    if (MathUtils.mathOperators[operator]) {
+    const nextOperator = Object.prototype.hasOwnProperty.call(
+      MathUtils.mathOperators,
+      operator,
+    )
+      ? MathUtils.mathOperators[operator]
+      : undefined;
+
+    if (typeof nextOperator === 'function') {
       this._terminatingCondition = operator;
-      this.terminatingOperation =
-        MathUtils.mathOperators[this._terminatingCondition];
+      this.terminatingOperation = nextOperator;
       return;
     }
     this._terminatingCondition = 'lte';
-    this.terminatingOperation =
-      MathUtils.mathOperators[this._terminatingCondition];
+    this.terminatingOperation = MathUtils.mathOperators.lte;
   }
 
   protected _roundingRules: Omit<IterationResult, 'errorValues'> = {
@@ -79,115 +87,139 @@ export default class NumericalMethod {
   }
 
   set roundingRules(
-    value: number | IterationResult | { [key: string]: string | number }
+    value: number | Partial<Record<string, string | number>> | null,
   ) {
-    if (!['object', 'number'].includes(typeof value)) {
+    const sanitize = (raw: unknown, fallback: number) => {
+      const parsedValue =
+        typeof raw === 'number'
+          ? Math.trunc(raw)
+          : typeof raw === 'string'
+            ? parseInt(raw, 10)
+            : Number.NaN;
+
+      if (!Number.isFinite(parsedValue)) {
+        return fallback;
+      }
+
+      return Math.min(MathUtils.MAX_DECIMAL_PLACES, Math.max(0, parsedValue));
+    };
+
+    if (typeof value === 'number') {
+      const parsedValue = sanitize(value, 4);
+      for (const roundingRuleKey of Object.keys(this._roundingRules)) {
+        this._roundingRules[roundingRuleKey] = parsedValue;
+      }
       return;
     }
-    const parsedValue = parseInt(value.toString());
-    if (isFinite(parsedValue)) {
-      Object.keys(this._roundingRules).map((rrKey) => {
-        this._roundingRules[rrKey] = parsedValue;
-      });
-    } else if (typeof value === 'object') {
-      this._roundingRules = Object.assign(this._roundingRules, value);
 
-      Object.keys(this._roundingRules).reduce((acc, rrKey) => {
-        acc[rrKey] =
-          value[rrKey] != null
-            ? parseInt(value[rrKey].toString())
-            : this._roundingRules[rrKey];
-        return acc;
-      }, {} as IterationResult);
+    if (value && typeof value === 'object') {
+      for (const roundingRuleKey of Object.keys(this._roundingRules)) {
+        if (Object.prototype.hasOwnProperty.call(value, roundingRuleKey)) {
+          this._roundingRules[roundingRuleKey] = sanitize(
+            value[roundingRuleKey],
+            this._roundingRules[roundingRuleKey],
+          );
+        }
+      }
     }
   }
 
   decimalTCValue = 4;
 
-  private _terminatingConditionValueString: string = '0.0001';
-  private _terminatingConditionValue: number = 0.0001;
+  private _terminatingConditionValueString = '0.0001';
+  private _terminatingConditionValue = 0.0001;
 
   get terminatingConditionValue() {
     return this._terminatingConditionValue;
   }
 
   set terminatingConditionValue(value: number | string) {
-    if (value != null) {
-      let parsedValue = typeof value === 'string' ? parseFloat(value) : value;
-      if (isFinite(parsedValue)) {
-        if (typeof value === 'string') {
-          this._terminatingConditionValueString = value;
-          this.decimalTCValue = MathUtils.getDecimalPlaces(value);
-        } else {
-          console.warn(
-            'Converting numbers to string might have notations (e^-x)'
-          );
-          this._terminatingConditionValueString = value.toString();
-          this.decimalTCValue = MathUtils.getDecimalPlaces(value.toString());
-        }
-        this._terminatingConditionValue = parsedValue;
-        return;
-      }
+    const stringValue =
+      typeof value === 'string' ? value.trim() : String(value);
+    const parsedValue = stringValue === '' ? Number.NaN : Number(stringValue);
+
+    if (value !== null && value !== undefined && Number.isFinite(parsedValue)) {
+      this._terminatingConditionValueString = stringValue.slice(
+        0,
+        MAX_TERMINATING_CONDITION_INPUT_LENGTH,
+      );
+      this.decimalTCValue = MathUtils.getDecimalPlaces(
+        this._terminatingConditionValueString,
+      );
+      this._terminatingConditionValue = parsedValue;
+      return;
     }
-    const errMes = `Bad value for terminating condition value: ${value}`;
-    this._errorList.push(errMes);
-    throw new Error(errMes);
+
+    const errorMessage = `Bad value for terminating condition value: ${String(
+      value,
+    )}`;
+    this._errorList.push(errorMessage);
+    throw new Error(errorMessage);
   }
 
   constructor() {
     this.roundingRules = MathUtils.getDecimalPlaces(
-      this._terminatingConditionValueString
+      this._terminatingConditionValueString,
     );
   }
 
   protected _coefficients: number[] = [];
-  protected polynomialFunction: Function = MathUtils.polynomialFuncFactory(
-    this._coefficients
-  );
+  protected polynomialFunction: (xValue: number) => number =
+    MathUtils.polynomialFuncFactory(this._coefficients);
 
   get coefficients() {
     return this._coefficients;
   }
 
   set coefficients(values: string | number[]) {
-    const finalValue = Array.isArray(values) ? values.join(' ') : values;
-    if (typeof finalValue === 'string') {
-      const coefficients = MathUtils.coefficientsFactory(finalValue);
+    const parsedCoefficients = Array.isArray(values)
+      ? values
+          .filter((value) => Number.isFinite(value))
+          .slice(0, MathUtils.MAX_COEFFICIENTS)
+      : MathUtils.coefficientsFactory(String(values));
 
-      this._coefficients = coefficients.reverse();
-      this.polynomialFunction = MathUtils.polynomialFuncFactory(
-        this._coefficients
-      );
-    }
+    this._coefficients = parsedCoefficients.reverse();
+    this.polynomialFunction = MathUtils.polynomialFuncFactory(
+      this._coefficients,
+    );
   }
 
   get errorList() {
     return this._errorList;
   }
 
-  private limitCounter: number = 0;
-  _limit: number = 99;
+  private limitCounter = 0;
+  _limit = DEFAULT_ITERATION_LIMIT;
 
-  set limit(value: string) {
-    this._limit = parseInt(value) - 1;
+  set limit(value: string | number) {
+    const parsedValue =
+      typeof value === 'number'
+        ? Math.trunc(value)
+        : parseInt(String(value ?? ''), 10);
+
+    const normalizedLimit = Number.isFinite(parsedValue)
+      ? Math.min(MAX_ITERATIONS, Math.max(1, parsedValue))
+      : DEFAULT_ITERATION_LIMIT + 1;
+
+    this._limit = normalizedLimit - 1;
   }
 
   get limit() {
     return this._limit.toString();
   }
 
-  protected formula: Function = () => 0;
+  protected formula: () => number = () => 0;
 
-  protected minSubtractor: number = 0;
-  protected maxSubtractor: number = 0;
+  protected minSubtractor = 0;
+  protected maxSubtractor = 0;
 
-  protected smallestNumber: number = 0;
-  protected largestNumber: number = 0;
+  protected smallestNumber = 0;
+  protected largestNumber = 0;
 
   private track: IterationTrack = 'center';
-  private changeTracker: Function = (
-    resObj: IterationResult
-  ): IterationTrack => {
+  private changeTracker: (resObj: IterationResult) => IterationTrack = (
+    resObj,
+  ) => {
     if (resObj.f_derivedNumber > 0) {
       this.track = 'right';
     } else if (resObj.f_derivedNumber < 0) {
@@ -198,7 +230,7 @@ export default class NumericalMethod {
     return this.track;
   };
 
-  protected rule: Function = (resObj: IterationResult) => {
+  protected rule: (resObj: IterationResult) => void = (resObj) => {
     this.maxSubtractor = this.largestNumber;
     this.minSubtractor = this.smallestNumber;
 
@@ -242,8 +274,13 @@ export default class NumericalMethod {
     return;
   }
 
-  initialErrorChecker = (smallN: number | string, largeN: number | string) => {
+  initialErrorChecker = (
+    smallN: number | string | null | undefined,
+    largeN: number | string | null | undefined,
+  ) => {
     const errorList = this._errorList;
+    const parsedSmallNumber = parseFloat(String(smallN));
+    const parsedLargeNumber = parseFloat(String(largeN));
 
     if (!this.formula) {
       errorList.push(`Formula missing :: ${this.formula}`);
@@ -253,20 +290,28 @@ export default class NumericalMethod {
       errorList.push(`_coefficients is empty :: ${this._coefficients}`);
     }
 
-    if (smallN == null || !isFinite(parseFloat(smallN.toString()))) {
+    if (
+      smallN === null ||
+      smallN === undefined ||
+      !Number.isFinite(parsedSmallNumber)
+    ) {
       errorList.push(
-        `Value not finite -> smallestNumber :: ${typeof smallN} => ${smallN}`
+        `Value not finite -> smallestNumber :: ${typeof smallN} => ${smallN}`,
       );
     }
-    if (largeN == null || !isFinite(parseFloat(largeN.toString()))) {
+    if (
+      largeN === null ||
+      largeN === undefined ||
+      !Number.isFinite(parsedLargeNumber)
+    ) {
       errorList.push(
-        `Value not finite -> largestNumber :: ${typeof largeN} => ${largeN}`
+        `Value not finite -> largestNumber :: ${typeof largeN} => ${largeN}`,
       );
     }
 
-    if (largeN === smallN) {
+    if (parsedLargeNumber === parsedSmallNumber) {
       errorList.push(
-        `Largest and Smallest number is the same :: ${smallN}, ${largeN}`
+        `Largest and Smallest number is the same :: ${smallN}, ${largeN}`,
       );
     }
 
@@ -278,60 +323,64 @@ export default class NumericalMethod {
 
   process = (
     smallestNumber: number | string,
-    largestNumber: number | string
+    largestNumber: number | string,
   ): void => {
+    this._errorList = [];
+    this.limitCounter = 0;
     this.initialErrorChecker(smallestNumber, largestNumber);
-    this._iterations = [];
 
-    this.smallestNumber = parseFloat(smallestNumber.toString());
-    this.largestNumber = parseFloat(largestNumber.toString());
+    this._iterations = [];
+    this.track = 'center';
+
+    this.smallestNumber = parseFloat(String(smallestNumber));
+    this.largestNumber = parseFloat(String(largestNumber));
 
     this.errorValues = this.errorValuesGenerator(9999);
 
-    let testLMR = () =>
+    const testLMR = () =>
       !this.terminatingOperation(
         MathUtils.round(this.errorValues.largest, this.decimalTCValue),
-        this._terminatingConditionValue
+        this._terminatingConditionValue,
       ) &&
       !this.terminatingOperation(
         MathUtils.round(this.errorValues.smallest, this.decimalTCValue),
-        this._terminatingConditionValue
+        this._terminatingConditionValue,
       ) &&
-      this.errorValues.fromZero != 0;
+      this.errorValues.fromZero !== 0;
 
     while (testLMR() && this.limitCounter <= this._limit) {
-      let derivedNumber = MathUtils.round(
+      const derivedNumber = MathUtils.round(
         this.formula(),
-        this._roundingRules.derivedNumber
+        this._roundingRules.derivedNumber,
       );
 
-      if (!isFinite(derivedNumber)) {
+      if (!Number.isFinite(derivedNumber)) {
         this._iterations.push({
-          iterationNumber: this._iterations.length,
+          iterationNumber: this._iterations.length + 1,
           error: ERROR_CONSTANTS.NONFINITE,
         });
         break;
       }
 
-      const smallestNumber = MathUtils.round(
+      const roundedSmallestNumber = MathUtils.round(
         this.smallestNumber,
-        this._roundingRules.smallestNumber
+        this._roundingRules.smallestNumber,
       );
-      const largestNumber = MathUtils.round(
+      const roundedLargestNumber = MathUtils.round(
         this.largestNumber,
-        this._roundingRules.largestNumber
+        this._roundingRules.largestNumber,
       );
 
-      const resObj: IterationObject = {
+      const resObj: IterationValue = {
         track: this.track,
         errorValues: this.errorValues,
         iterationNumber: this._iterations.length + 1,
         derivedNumber,
-        smallestNumber,
-        largestNumber,
+        smallestNumber: roundedSmallestNumber,
+        largestNumber: roundedLargestNumber,
         f_derivedNumber: this.polynomialFunction(derivedNumber),
-        f_smallestNumber: this.polynomialFunction(smallestNumber),
-        f_largestNumber: this.polynomialFunction(largestNumber),
+        f_smallestNumber: this.polynomialFunction(roundedSmallestNumber),
+        f_largestNumber: this.polynomialFunction(roundedLargestNumber),
       };
 
       this.rule(resObj);

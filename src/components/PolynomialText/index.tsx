@@ -7,45 +7,48 @@ interface Props {
   value: string;
 }
 
-export default class PolynomialText extends React.PureComponent<Props> {
-  state = {
+interface State {
+  polynomialString: React.ReactNode[];
+}
+
+export default class PolynomialText extends React.PureComponent<Props, State> {
+  state: State = {
     polynomialString: [],
   };
 
   updateText = () => {
-    const coefficients = coefficientsFactory(this.props.value.toString());
+    const coefficients = coefficientsFactory(String(this.props.value ?? ''));
 
-    const polynomialString = coefficients.reduce<JSX.Element[]>(
-      (acc: JSX.Element[], coeff: number, index: number) => {
+    const polynomialString = coefficients.reduce<React.ReactNode[]>(
+      (acc: React.ReactNode[], coeff: number, index: number) => {
         if (coeff === 0) {
           return acc;
         }
 
-        let res: JSX.Element = <></>;
-        let sign = coeff < 0 ? '-' : index === 0 ? '' : '+';
-
-        let numText =
-          coeff == 1
-            ? index == coefficients.length - 1
+        const sign = coeff < 0 ? '-' : index === 0 ? '' : '+';
+        const numText =
+          coeff === 1
+            ? index === coefficients.length - 1
               ? `${sign}${coeff}`
               : `${sign}`
             : `${sign}${Math.abs(coeff)}`;
 
         const expText = coefficients.length - (index + 1);
-        res = (
+        const term = (
           <React.Fragment key={`${index}_`}>
             {numText}
             {expText > 0 ? (
               <>
-                x<sup>{expText > 1 ? expText : ''}</sup>
+                {'x'}
+                <sup>{expText > 1 ? expText : ''}</sup>
               </>
             ) : null}
           </React.Fragment>
         );
 
-        return res ? acc.concat(res) : acc;
+        return acc.concat(term);
       },
-      []
+      [],
     );
 
     this.setState({

@@ -1,3 +1,5 @@
-export function isNonNullOrUndefined(value: any) {
+export function isNonNullOrUndefined<T>(
+  value: T | null | undefined,
+): value is T {
   return value !== null && value !== undefined;
 }

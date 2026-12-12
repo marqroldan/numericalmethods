@@ -12,14 +12,14 @@ interface State {
   possibleRoots: IPossibleRoots[];
 }
 
-export default class PossibleRoots extends React.Component<Props, State> {
-  state = {
-    possibleRoots: [] as IPossibleRoots[],
+export default class PossibleRoots extends React.PureComponent<Props, State> {
+  state: State = {
+    possibleRoots: [],
   };
 
   updateRoots = () => {
     const possibleRoots = countPossibleRoots(
-      coefficientsFactory(this.props.coefficients)
+      coefficientsFactory(String(this.props.coefficients ?? '')),
     );
     this.setState({ possibleRoots });
   };

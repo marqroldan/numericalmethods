@@ -3,19 +3,26 @@ import React from 'react';
 import Text from '@Components/Text';
 import { isNonNullOrUndefined } from '@Utils';
 
+export type InputSublabel = React.ReactNode | (() => React.ReactNode);
+
 interface Props {
   type?: string;
   className?: string;
-  sublabel?: string | Function | JSX.Element;
-  onChangeValue: Function;
+  sublabel?: InputSublabel;
+  onChangeValue: (value: string) => void;
   value: string | number;
 }
 
 const ComponentName = 'Input';
 type ClassProps = Props & React.HTMLAttributes<HTMLDivElement>;
 
-export default class Input extends React.PureComponent<ClassProps> {
-  state = {
+interface State {
+  className: string;
+  type: string;
+}
+
+export default class Input extends React.PureComponent<ClassProps, State> {
+  state: State = {
     className: ComponentName,
     type: this.props?.type ?? 'text',
   };
@@ -26,31 +33,30 @@ export default class Input extends React.PureComponent<ClassProps> {
 
   recheckClassName = (
     prevProps: Readonly<ClassProps> | null,
-    override = false
+    override = false,
   ) => {
     if (
       (prevProps && prevProps.className !== this.props.className) ||
       override
     ) {
       if (this.props.className) {
-        const capitalizedType = this.state.type.replace(
+        const inputType = this.state.type || 'text';
+        const capitalizedType = inputType.replace(
           /^./,
-          this.state.type[0].toUpperCase()
+          inputType[0].toUpperCase(),
         );
         this.setState({
           className: this.props.className
             .split(' ')
             .map(
-              (classItem) => `${ComponentName}${capitalizedType}__${classItem}`
+              (classItem) => `${ComponentName}${capitalizedType}__${classItem}`,
             )
             .join(' '),
         });
-      } else {
-        if (this.state.className !== ComponentName) {
-          this.setState({
-            className: ComponentName,
-          });
-        }
+      } else if (this.state.className !== ComponentName) {
+        this.setState({
+          className: ComponentName,
+        });
       }
     }
   };
@@ -63,7 +69,7 @@ export default class Input extends React.PureComponent<ClassProps> {
         },
         () => {
           this.recheckClassName(prevProps);
-        }
+        },
       );
     } else {
       this.recheckClassName(prevProps);
@@ -71,7 +77,7 @@ export default class Input extends React.PureComponent<ClassProps> {
   }
 
   onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if ((event?.target?.value && this.props.onChangeValue) || true) {
+    if (typeof this.props.onChangeValue === 'function') {
       this.props.onChangeValue(event.target.value);
     }
   };
@@ -85,6 +91,9 @@ export default class Input extends React.PureComponent<ClassProps> {
           className={this.state.className}
           value={this.props.value}
           onChange={this.onChange}
+          maxLength={1000}
+          autoComplete={'off'}
+          spellCheck={false}
           required
         />
         {isNonNullOrUndefined(sublabel) ? (

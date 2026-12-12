@@ -1,19 +1,31 @@
 import * as MathInterfaces from './interfaces';
 
-export const polynomialFuncFactory = (
-  coefficients: MathInterfaces.ICoefficients
-) => (xValue: number) => {
-  return coefficients.reduce((acc: number, value, index) => {
-    return acc + value * Math.pow(xValue, index);
-  }, 0);
-};
+/** Number.prototype.toFixed accepts at most 100 digits after the decimal point. */
+export const MAX_DECIMAL_PLACES = 100;
 
-export const mathOperators = {
+/**
+ * A larger polynomial cannot be meaningfully compared against the fixed
+ * iteration and tabulation budgets, and every extra coefficient multiplies
+ * the work done while tabulating values.
+ */
+export const MAX_COEFFICIENTS = 100;
+
+const MAX_COEFFICIENT_INPUT_LENGTH = 10_000;
+
+export type MathOperator = (a: number, b: number) => boolean;
+
+export const polynomialFuncFactory =
+  (coefficients: MathInterfaces.ICoefficients) => (xValue: number) =>
+    coefficients.reduce((acc: number, value, index) => {
+      return acc + value * Math.pow(xValue, index);
+    }, 0);
+
+export const mathOperators: Record<string, MathOperator> = {
   lt: (a: number, b: number) => a < b,
   lte: (a: number, b: number) => a <= b,
   gt: (a: number, b: number) => a > b,
   gte: (a: number, b: number) => a >= b,
-} as { [key: string]: Function };
+};
 
 export const mathOperatorsArr = [
   {
@@ -24,51 +36,112 @@ export const mathOperatorsArr = [
     label: '<=',
     value: 'lte',
   },
-  /*
-  {
-    label: '>',
-    value: 'gt',
-  },
-  {
-    label: '>=',
-    value: 'gte',
-  },
-  */
 ];
 
+/**
+ * Normalizes a user-supplied decimal-place count to the range accepted by
+ * toFixed. Values outside that range used to throw a RangeError while
+ * rendering or could request an enormous zero-filled string.
+ */
+export const normalizeDecimalPlaces = (
+  value: number | string | null | undefined,
+): number => {
+  const parsedValue =
+    typeof value === 'number'
+      ? Math.trunc(value)
+      : parseInt(String(value ?? ''), 10);
+
+  if (!Number.isFinite(parsedValue)) {
+    return 0;
+  }
+
+  return Math.min(MAX_DECIMAL_PLACES, Math.max(0, parsedValue));
+};
+
 export const getDecimalPlaces = (value: number | string) => {
-  const _numberParts = value.toString().split('.');
-  return _numberParts.length > 1 ? _numberParts[1].length : 0;
+  const stringValue = String(value ?? '')
+    .trim()
+    .toLowerCase();
+
+  if (!stringValue) {
+    return 0;
+  }
+
+  const [mantissa = '', exponent] = stringValue.split('e');
+  const decimalLength = mantissa.includes('.')
+    ? (mantissa.split('.')[1] ?? '').length
+    : 0;
+  const exponentValue = exponent === undefined ? 0 : parseInt(exponent, 10);
+
+  if (!Number.isFinite(exponentValue)) {
+    return 0;
+  }
+
+  return Math.min(
+    MAX_DECIMAL_PLACES,
+    Math.max(0, decimalLength - exponentValue),
+  );
 };
 
 export const getSignificantDigits = (value: number) => {
-  const actualSignificantDigit = value.toString().replace(/^0\.?0*|\./, '') // remove decimal point and leading zeros
-    .length;
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  // Remove the decimal point and leading zeros.
+  const actualSignificantDigit = value
+    .toString()
+    .replace(/^0\.?0*|\./, '').length;
+
   return actualSignificantDigit + getDecimalPlaces(value);
 };
 
 export const round = (value: number | string, dp = 0) => {
-  if (value == null) {
+  if (value === null || value === undefined || value === '') {
     return 0;
   }
-  const scaler = parseFloat('1' + '0'.repeat(dp));
-  return (
-    Math.round((parseFloat(value.toString()) + Number.EPSILON) * scaler) /
-    scaler
-  );
+
+  const parsedValue = typeof value === 'number' ? value : parseFloat(value);
+
+  if (!Number.isFinite(parsedValue)) {
+    return parsedValue;
+  }
+
+  const decimalPlaces = normalizeDecimalPlaces(dp);
+  const scaler = 10 ** decimalPlaces;
+
+  return Math.round((parsedValue + Number.EPSILON) * scaler) / scaler;
+};
+
+/**
+ * Formats a number without letting malformed settings reach toFixed, which
+ * throws for non-numeric or out-of-range digit arguments.
+ */
+export const safeToFixed = (
+  value: number | string,
+  decimalPlaces: number | string,
+) => {
+  const parsedValue = typeof value === 'number' ? value : parseFloat(value);
+
+  if (!Number.isFinite(parsedValue)) {
+    return String(parsedValue);
+  }
+
+  return parsedValue.toFixed(normalizeDecimalPlaces(decimalPlaces));
 };
 
 export const coefficientsFactory = (
-  value: string
+  value: string,
 ): MathInterfaces.ICoefficients => {
-  return value
-    .toString()
+  return String(value ?? '')
     .trim()
-    .split(' ')
+    .slice(0, MAX_COEFFICIENT_INPUT_LENGTH)
+    .split(/\s+/)
+    .slice(0, MAX_COEFFICIENTS)
     .reduce<number[]>((acc, val) => {
       if (val != null) {
         const parsedVal = parseFloat(val);
-        if (isFinite(parsedVal)) {
+        if (Number.isFinite(parsedVal)) {
           acc.push(parsedVal);
         }
       }
@@ -77,8 +150,12 @@ export const coefficientsFactory = (
 };
 
 export const evenReducer = (value: number) => {
-  const values = [];
-  let startValue = value;
+  if (!Number.isFinite(value) || value < 0) {
+    return [];
+  }
+
+  const values: number[] = [];
+  let startValue = Math.min(Math.floor(value), MAX_COEFFICIENTS);
   while (startValue >= 0) {
     values.push(startValue);
     startValue = startValue - 2;
@@ -87,19 +164,21 @@ export const evenReducer = (value: number) => {
 };
 
 export const maxPossibleCounter = (arr: number[]) => {
-  console.log('Evaluating: ', arr);
   return arr.reduce(
     (acc, val, index) =>
       index !== 0 ? (arr[index - 1] > 0 != val > 0 ? acc + 1 : acc) : acc,
-    0
+    0,
   );
 };
 
 export const zeroReducer = (coefficients: MathInterfaces.ICoefficients) => {
   let zeroes = 0;
-  let filteredCoefficients = coefficients.slice();
+  const filteredCoefficients = coefficients.slice();
 
-  while (filteredCoefficients[filteredCoefficients.length - 1] == 0) {
+  while (
+    filteredCoefficients.length > 0 &&
+    filteredCoefficients[filteredCoefficients.length - 1] === 0
+  ) {
     zeroes = zeroes + 1;
     filteredCoefficients.pop();
   }
@@ -111,17 +190,18 @@ export const zeroReducer = (coefficients: MathInterfaces.ICoefficients) => {
 };
 
 export const countPossibleRoots = (
-  coeff: MathInterfaces.ICoefficients
+  coeff: MathInterfaces.ICoefficients,
 ): MathInterfaces.IPossibleRoots[] => {
-  console.log('==============================================');
-  console.log('Assessing coefficients: ', coeff);
   const { zeroes, filteredCoefficients } = zeroReducer(coeff);
 
+  if (!filteredCoefficients.length) {
+    return [];
+  }
+
   const totalPossibleRoots = filteredCoefficients.length - 1;
-  console.log('Total possible roots', totalPossibleRoots);
 
   const forPositiveIteration = filteredCoefficients.filter(
-    (coefficient) => coefficient != 0
+    (coefficient) => coefficient !== 0,
   );
   const maxPossiblePositive = maxPossibleCounter(forPositiveIteration);
   const possiblePositive = evenReducer(maxPossiblePositive);
@@ -129,39 +209,32 @@ export const countPossibleRoots = (
   const forNegativeIteration = filteredCoefficients
     .map(
       (coefficient, index) =>
-        coefficient * Math.pow(-1, filteredCoefficients.length - index - 1)
+        coefficient * Math.pow(-1, filteredCoefficients.length - index - 1),
     )
-    .filter((coefficient) => coefficient != 0);
+    .filter((coefficient) => coefficient !== 0);
   const maxPossibleNegative = maxPossibleCounter(forNegativeIteration);
   const possibleNegative = evenReducer(maxPossibleNegative);
 
   const possibleComplex = evenReducer(
-    totalPossibleRoots % 2 ? totalPossibleRoots - 1 : totalPossibleRoots
+    totalPossibleRoots % 2 ? totalPossibleRoots - 1 : totalPossibleRoots,
   );
-  console.log('!!!!!!!!!!!!!!!!!');
-  console.log('Number of positive', maxPossiblePositive, possiblePositive);
-  console.log('Number of negative', maxPossibleNegative, possibleNegative);
-  console.log('Number of complex roots', possibleComplex);
 
   const possibleCombinations: MathInterfaces.IPossibleRoots[] = [];
-  const initialPossibleRoots = { zero: zeroes };
 
-  possibleComplex.map((cNum) => {
-    possibleNegative.map((nNum) => {
-      possiblePositive.map((pNum) => {
+  for (const cNum of possibleComplex) {
+    for (const nNum of possibleNegative) {
+      for (const pNum of possiblePositive) {
         if (cNum + nNum + pNum === totalPossibleRoots) {
           possibleCombinations.push({
-            ...initialPossibleRoots,
+            zero: zeroes,
             complex: cNum,
             negative: nNum,
             positive: pNum,
-          } as MathInterfaces.IPossibleRoots);
+          });
         }
-      });
-    });
-  });
+      }
+    }
+  }
 
-  console.log('Possible combinations of roots', possibleCombinations);
-  console.log('==============================================');
   return possibleCombinations;
 };

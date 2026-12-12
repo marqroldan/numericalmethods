@@ -7,8 +7,8 @@ type Value = string | number;
 interface Props {
   value: Value;
   options: Value[];
-  onChangeValue: Function;
-  onClick: Function;
+  onChangeValue: (value: Value) => void;
+  onClick: () => void;
 }
 
 interface State {
@@ -16,12 +16,12 @@ interface State {
 }
 
 export default class ButtonDropdown extends React.PureComponent<Props, State> {
-  state = {
+  state: State = {
     dropdownActive: false,
   };
 
   componentDidMount() {
-    if (Array.isArray(this.props.options) && this.props.options.length) {
+    if (Array.isArray(this.props.options) && this.props.options.length > 0) {
       this.selectItem(this.props.options[0], false)();
     }
   }
@@ -32,15 +32,17 @@ export default class ButtonDropdown extends React.PureComponent<Props, State> {
     }));
   };
 
-  selectItem = (item: Value, shouldToggle = true) => () => {
-    if (this.props.onChangeValue) {
-      this.props.onChangeValue(item);
-    }
+  selectItem =
+    (item: Value, shouldToggle = true) =>
+    () => {
+      if (typeof this.props.onChangeValue === 'function') {
+        this.props.onChangeValue(item);
+      }
 
-    if (shouldToggle) {
-      this.toggleDropdown();
-    }
-  };
+      if (shouldToggle) {
+        this.toggleDropdown();
+      }
+    };
 
   renderItem = (item: Value, index: number) => {
     return (
@@ -55,7 +57,7 @@ export default class ButtonDropdown extends React.PureComponent<Props, State> {
   };
 
   onClick = () => {
-    if (this.props.onClick) {
+    if (typeof this.props.onClick === 'function') {
       this.props.onClick();
     }
   };

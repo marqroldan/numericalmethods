@@ -3,10 +3,14 @@ import Bisection from './bisection';
 import Secant from './secant';
 import RegulaFalsi from './regulafalsi';
 
-interface NumericalMethods {
-  [key: string]: any;
-}
+export type NumericalMethodConstructor = new () => NumericalMethod;
+
+const NumericalMethods: Record<string, NumericalMethodConstructor> = {
+  Bisection,
+  Secant,
+  RegulaFalsi,
+};
 
 export { NumericalMethod, NumericalMethodTypes };
 
-export default { Bisection, Secant, RegulaFalsi } as NumericalMethods;
+export default NumericalMethods;

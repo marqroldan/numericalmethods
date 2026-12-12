@@ -3,8 +3,10 @@ import React from 'react';
 import Text from '@Components/Text';
 import { isNonNullOrUndefined } from '@Utils';
 
+export type RenderableLabel = React.ReactNode | (() => React.ReactNode);
+
 interface Props {
-  label?: string | Function | JSX.Element;
+  label?: RenderableLabel;
 }
 
 export default class FieldGroup extends React.PureComponent<

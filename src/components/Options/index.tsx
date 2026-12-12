@@ -9,7 +9,7 @@ interface IOptions {
 interface Props {
   options: IOptions[];
   value: string | number;
-  onChangeValue: Function;
+  onChangeValue: (value: string | number) => void;
 }
 
 interface State {
@@ -22,17 +22,15 @@ const unknownObj = {
 };
 
 export default class Options extends React.PureComponent<Props, State> {
-  state = {
+  state: State = {
     expanded: false,
   };
 
   updateVisual = () => {
-    if (Array.isArray(this.props.options)) {
-      console.log('Working...');
-      if (!this.props.value && this.props.options[0].value) {
-        console.log('Selecting...');
-        this.selectItem(this.props.options[0])();
-      }
+    const { options, value } = this.props;
+
+    if (Array.isArray(options) && options.length > 0 && !value) {
+      this.selectItem(options[0])();
     }
   };
 
@@ -47,10 +45,7 @@ export default class Options extends React.PureComponent<Props, State> {
   };
 
   selectItem = (item: IOptions) => () => {
-    if (
-      this.props.onChangeValue &&
-      typeof this.props.onChangeValue === 'function'
-    ) {
+    if (typeof this.props.onChangeValue === 'function') {
       this.props.onChangeValue(item.value);
     }
   };
@@ -76,14 +71,15 @@ export default class Options extends React.PureComponent<Props, State> {
       ? 'Options Options--expanded'
       : 'Options';
 
+    const options = Array.isArray(this.props.options) ? this.props.options : [];
     const selectedItem =
-      this.props.options.find((option) => option.value === this.props.value) ||
-      unknownObj;
+      options.find((option) => option.value === this.props.value) || unknownObj;
+
     return (
       <div className={className} onClick={this.toggle}>
         {this.state.expanded
-          ? Array.isArray(this.props.options)
-            ? this.props.options.map(this.renderItem)
+          ? options.length
+            ? options.map(this.renderItem)
             : 'Invalid options'
           : selectedItem.label}
       </div>

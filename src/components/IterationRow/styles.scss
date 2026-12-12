@@ -32,8 +32,6 @@
     z-index: 9;
 
     & #{$parent}__col {
-      $name: &;
-
       #{$parent}__col--small {
         display: none;
       }

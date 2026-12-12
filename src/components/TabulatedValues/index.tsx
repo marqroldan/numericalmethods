@@ -24,51 +24,68 @@ interface State {
   [key: string]: any;
   minValue: string | number;
   maxValue: string | number;
-  polynomial: Function;
-  values: {
-    [key: string]: XYValue;
-  };
-  possiblePair: { [key: string]: Pair[] };
+  values: Map<string, XYValue>;
+  possiblePair: Map<string, Pair[]>;
   indexes: number[];
 }
 
+const MAX_TABULATED_ABSOLUTE_VALUE = 1000;
+const MAX_CACHED_COEFFICIENTS = 10;
+const GENERATOR_DEBOUNCE_MS = 1000;
+
+function getCached<T>(cache: Map<string, T>, key: string): T | undefined {
+  return cache.get(key);
+}
+
+function cacheValue<T>(
+  cache: Map<string, T>,
+  key: string,
+  value: T,
+): Map<string, T> {
+  const nextCache = new Map(cache);
+
+  // Refresh the key's write position so the oldest written entry is evicted.
+  nextCache.delete(key);
+  nextCache.set(key, value);
+
+  if (nextCache.size > MAX_CACHED_COEFFICIENTS) {
+    const oldestKey = nextCache.keys().next().value;
+
+    if (oldestKey !== undefined) {
+      nextCache.delete(oldestKey);
+    }
+  }
+
+  return nextCache;
+}
+
 export default class TabulatedValues extends React.PureComponent<Props, State> {
-  state = {
+  state: State = {
     minValue: '0',
     maxValue: '0',
-    polynomial: () => 0,
-    values: {
-      /**
-        [coefficient string]: {
-          [x]: [y]
-        } 
-
-       */
-    } as {
-      [key: string]: XYValue;
-    },
-    possiblePair: {} as { [key: string]: Pair[] },
+    values: new Map(),
+    possiblePair: new Map(),
     indexes: [],
   };
 
-  generatorTimeout: ReturnType<typeof setTimeout> = setTimeout(() => null, 0);
+  generatorTimeout: ReturnType<typeof setTimeout> | undefined;
+
+  componentWillUnmount() {
+    if (this.generatorTimeout !== undefined) {
+      clearTimeout(this.generatorTimeout);
+    }
+  }
 
   generateValues = () => {
-    console.log('wazup tr');
-    const pastData = this.state.values[this.props.coefficients] || {};
-    const coefficients = coefficientsFactory(this.props.coefficients);
+    const cacheKey = String(this.props.coefficients ?? '');
+    const pastData = getCached(this.state.values, cacheKey) ?? {};
+    const coefficients = coefficientsFactory(cacheKey);
     const polyFunc = polynomialFuncFactory(coefficients.reverse());
 
-    const minValue = Math.min(
-      parseFloat(this.state.minValue),
-      parseFloat(this.state.maxValue)
-    );
-    const maxValue = Math.max(
-      parseFloat(this.state.minValue),
-      parseFloat(this.state.maxValue)
-    );
+    const parsedMinValue = parseFloat(String(this.state.minValue));
+    const parsedMaxValue = parseFloat(String(this.state.maxValue));
 
-    if (!isFinite(minValue) || !isFinite(maxValue)) {
+    if (!Number.isFinite(parsedMinValue) || !Number.isFinite(parsedMaxValue)) {
       this.setState({
         minValue: 0,
         maxValue: 0,
@@ -76,77 +93,92 @@ export default class TabulatedValues extends React.PureComponent<Props, State> {
       return;
     }
 
-    let tabulatedValues: XYValue = {};
-    let possiblePair: Pair[] = [];
-    let indexes: number[] = [];
+    const minValue = Math.max(
+      -MAX_TABULATED_ABSOLUTE_VALUE,
+      Math.min(
+        MAX_TABULATED_ABSOLUTE_VALUE,
+        Math.min(parsedMinValue, parsedMaxValue),
+      ),
+    );
+    const maxValue = Math.max(
+      -MAX_TABULATED_ABSOLUTE_VALUE,
+      Math.min(
+        MAX_TABULATED_ABSOLUTE_VALUE,
+        Math.max(parsedMinValue, parsedMaxValue),
+      ),
+    );
 
-    for (let i = minValue; i <= maxValue; i++) {
-      const tabValue =
-        pastData[i] != null
-          ? {
-              x: i,
-              y: pastData[i],
-            }
-          : {
-              x: i,
-              y: polyFunc(i),
-            };
+    const tabulatedValues: XYValue = {};
+    const possiblePair: Pair[] = [];
+    const indexes: number[] = [];
+
+    for (let i = minValue; i <= maxValue; i += 1) {
+      const cachedValue = pastData[i];
+      const yValue = cachedValue !== undefined ? cachedValue : polyFunc(i);
+      const previousIsPositive =
+        tabulatedValues[i - 1] != null && tabulatedValues[i - 1] > 0;
+      const currentIsPositive = yValue > 0;
 
       if (
         tabulatedValues[i - 1] != null &&
-        tabulatedValues[i - 1] > 0 != tabValue.y > 0
+        previousIsPositive !== currentIsPositive
       ) {
         possiblePair.push({
           x1: i - 1,
           y1: tabulatedValues[i - 1],
-          x2: tabValue.x,
-          y2: tabValue.y,
+          x2: i,
+          y2: yValue,
         });
       }
-      indexes.push(i);
-      tabulatedValues[i] = tabValue.y;
-    }
 
-    console.log('Coefficients Value:', coefficients);
-    console.log(`Complete tabulated values from ${minValue} to ${maxValue}`);
-    console.table(tabulatedValues);
+      indexes.push(i);
+      tabulatedValues[i] = yValue;
+    }
 
     this.setState((state) => ({
       minValue,
       maxValue,
-      values: { ...state.values, [this.props.coefficients]: tabulatedValues },
-      possiblePair: {
-        ...state.possiblePair,
-        [this.props.coefficients]: possiblePair,
-      },
+      values: cacheValue(state.values, cacheKey, tabulatedValues),
+      possiblePair: cacheValue(state.possiblePair, cacheKey, possiblePair),
       indexes,
     }));
   };
 
   valueChange = (target: string) => (value: string) => {
-    console.log('triggered');
     this.setState(
-      {
+      (state) => ({
+        ...state,
         [target]: value,
-      },
+      }),
       () => {
-        clearTimeout(this.generatorTimeout);
-        this.generatorTimeout = setTimeout(this.generateValues, 1000);
-      }
+        if (this.generatorTimeout !== undefined) {
+          clearTimeout(this.generatorTimeout);
+        }
+        this.generatorTimeout = setTimeout(
+          this.generateValues,
+          GENERATOR_DEBOUNCE_MS,
+        );
+      },
     );
   };
 
   componentDidUpdate(prevProps: Readonly<Props>) {
-    if (this.props.coefficients != prevProps.coefficients) {
-      clearTimeout(this.generatorTimeout);
-      this.generatorTimeout = setTimeout(this.generateValues, 1000);
+    if (this.props.coefficients !== prevProps.coefficients) {
+      if (this.generatorTimeout !== undefined) {
+        clearTimeout(this.generatorTimeout);
+      }
+      this.generatorTimeout = setTimeout(
+        this.generateValues,
+        GENERATOR_DEBOUNCE_MS,
+      );
     }
   }
 
   render() {
-    const possiblePairs =
-      this.state.possiblePair[this.props.coefficients] || [];
-    const tabulatedValues = this.state.values[this.props.coefficients] || {};
+    const cacheKey = String(this.props.coefficients ?? '');
+    const possiblePairs = getCached(this.state.possiblePair, cacheKey) ?? [];
+    const tabulatedValues = getCached(this.state.values, cacheKey) ?? {};
+
     return (
       <div className={'TabulatedValues'}>
         <Text className={'heading3'}>Values Locator</Text>

@@ -1,23 +1,24 @@
 {
   "compilerOptions": {
-    // Target latest version of ECMAScript.
-    "target": "esnext",
-    // path to output directory
-    "outDir": "./dist/",
-    // enable strict null checks as a best practice
-    "strictNullChecks": true,
-    // Search under node_modules for non-relative imports.
-    "moduleResolution": "node",
-    // Process & infer types from .js files.
-    "allowJs": true,
-    // Don't emit; allow Babel to transform files.
-    "noEmit": true,
-    // Enable strictest settings like strictNullChecks & noImplicitAny.
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
     "strict": true,
-    // Import non-ES modules as default imports.
+    "noEmit": true,
+    "isolatedModules": true,
     "esModuleInterop": true,
-    // use typescript to transpile jsx to js
-    "jsx": "react",
+    "allowSyntheticDefaultImports": true,
+    "useDefineForClassFields": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
     "baseUrl": "./src",
     "paths": {
       "@Styles/*": ["styles/*"],
@@ -27,25 +28,8 @@
       "@Methods": ["methods/index.ts"],
       "@Utils/*": ["utils/*"],
       "@Utils": ["utils/index.ts"]
-    },
-    "lib": [
-      "es2015",
-      "dom.iterable",
-      "es2016.array.include",
-      "es2017.object",
-      "dom"
-    ],
-    "module": "es6",
-    "removeComments": true,
-    "alwaysStrict": true,
-    "allowUnreachableCode": false,
-    "noImplicitAny": true,
-    "noImplicitThis": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "forceConsistentCasingInFileNames": true,
-    "importHelpers": true
-  }
+    }
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
 }

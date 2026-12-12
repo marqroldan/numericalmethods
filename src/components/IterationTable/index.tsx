@@ -11,6 +11,7 @@ interface Props {
 export default class IterationTable extends React.PureComponent<Props> {
   render() {
     const data = this.props.data || [];
+
     return (
       <div className={'IterationTable'}>
         <div className={'IterationRow IterationRow--header'}>
@@ -32,9 +33,7 @@ export default class IterationTable extends React.PureComponent<Props> {
               key={`${index}__`}
               {...item}
               settings={this.props.settings}
-            >
-              {JSON.stringify(item)}
-            </IterationRow>
+            />
           );
         })}
       </div>

@@ -1,9 +1,9 @@
-import NumericalMethod, { IterationValue } from './NumericalMethod';
+import NumericalMethod, { IterationResult } from './NumericalMethod';
 
 export default class Secant extends NumericalMethod {
   constructor() {
     super();
-    this.rule = (resObj: IterationValue) => {
+    this.rule = (resObj: IterationResult) => {
       this.maxSubtractor = this.largestNumber;
       this.minSubtractor = this.smallestNumber;
 

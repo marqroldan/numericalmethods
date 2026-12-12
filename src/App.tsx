@@ -20,13 +20,18 @@ import PossibleRoots from '@Components/PossibleRoots';
 import TabulatedValues from '@Components/TabulatedValues';
 
 import Options from '@Components/Options';
-import { mathOperators, mathOperatorsArr, getDecimalPlaces } from '@Utils/math';
+import {
+  mathOperators,
+  mathOperatorsArr,
+  getDecimalPlaces,
+  MAX_DECIMAL_PLACES,
+} from '@Utils/math';
 
 const MethodsList = Object.keys(NumericalMethods);
 
 interface State {
   [key: string]: any;
-  method: typeof MethodsList[number];
+  method: string;
   coefficients: string;
   smallestNumber: string;
   largestNumber: string;
@@ -46,7 +51,7 @@ interface State {
 export default class App extends React.PureComponent<{}, State> {
   formRef = React.createRef<HTMLFormElement>();
 
-  state = {
+  state: State = {
     coefficients: '1 -4 1 -10',
     method: '',
     smallestNumber: '4',
@@ -58,57 +63,74 @@ export default class App extends React.PureComponent<{}, State> {
     rr_fx1: '5',
     rr_fx2: '5',
     iterationLimit: '100',
-    terminatingOperation: 'lte' as State['terminatingOperation'],
+    terminatingOperation: 'lte',
     terminatingConditionValue: '0.00001',
     iterations: [],
     settings: {} as State['settings'],
   };
 
-  btnClick = () => {
-    console.log('I GOT PRESSED EYYY');
-  };
-
   valueChange = (target: string) => (value: string) => {
-    console.log('triggered');
-    this.setState({
+    this.setState((state) => ({
+      ...state,
       [target]: value,
-    });
+    }));
   };
 
   formSubmit = () => {
-    const method: NumericalMethod = new NumericalMethods[this.state.method]();
+    if (
+      !Object.prototype.hasOwnProperty.call(NumericalMethods, this.state.method)
+    ) {
+      return;
+    }
 
-    method.coefficients = this.state.coefficients;
-    method.terminatingCondition = this.state.terminatingOperation;
-    method.terminatingConditionValue = this.state.terminatingConditionValue;
-    method.limit = this.state.iterationLimit;
+    const Method = NumericalMethods[this.state.method];
 
-    method.roundingRules = {
-      smallestNumber: this.state.rr_smallestNumber,
-      largestNumber: this.state.rr_largestNumber,
-      derivedNumber: this.state.rr_derivedNumber,
-      f_smallestNumber: this.state.rr_fx0,
-      f_largestNumber: this.state.rr_fx1,
-      f_derivedNumber: this.state.rr_fx2,
-    };
-    method.process(this.state.smallestNumber, this.state.largestNumber);
+    if (typeof Method !== 'function') {
+      return;
+    }
 
-    console.log('Form submitted');
+    try {
+      const method: NumericalMethod = new Method();
 
-    this.setState({
-      iterations: method.iterations,
-      settings: method.settings as State['settings'],
-    });
+      method.coefficients = this.state.coefficients;
+      method.terminatingCondition = this.state.terminatingOperation;
+      method.terminatingConditionValue = this.state.terminatingConditionValue;
+      method.limit = this.state.iterationLimit;
+
+      method.roundingRules = {
+        smallestNumber: this.state.rr_smallestNumber,
+        largestNumber: this.state.rr_largestNumber,
+        derivedNumber: this.state.rr_derivedNumber,
+        f_smallestNumber: this.state.rr_fx0,
+        f_largestNumber: this.state.rr_fx1,
+        f_derivedNumber: this.state.rr_fx2,
+      };
+      method.process(this.state.smallestNumber, this.state.largestNumber);
+
+      this.setState({
+        iterations: method.iterations,
+        settings: method.settings,
+      });
+    } catch (error) {
+      console.error('Unable to compute the selected numerical method', error);
+      this.setState({
+        iterations: [],
+        settings: {} as State['settings'],
+      });
+    }
   };
 
   updateRoundingRules = () => {
     const decimalPlaces = getDecimalPlaces(
-      this.state.terminatingConditionValue
+      this.state.terminatingConditionValue,
     );
 
-    console.log('huhhhh', this.state.terminatingConditionValue, decimalPlaces);
     const inputPlaces = decimalPlaces.toString();
-    const resultPlaces = (decimalPlaces + 1).toString();
+    const resultPlaces = Math.min(
+      MAX_DECIMAL_PLACES,
+      decimalPlaces + 1,
+    ).toString();
+
     this.setState({
       rr_smallestNumber: inputPlaces,
       rr_largestNumber: inputPlaces,
@@ -132,11 +154,30 @@ export default class App extends React.PureComponent<{}, State> {
     }
   }
 
+  handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    this.formSubmit();
+  };
+
+  submitForm = () => {
+    const form = this.formRef.current;
+
+    if (form && !form.reportValidity()) {
+      return;
+    }
+
+    this.formSubmit();
+  };
+
   render() {
     return (
       <div className="_container">
         <Header>
-          <form ref={this.formRef} className={'form flexCenterBetween'}>
+          <form
+            ref={this.formRef}
+            className={'form flexCenterBetween'}
+            onSubmit={this.handleSubmit}
+          >
             <div style={{ display: 'flex', flex: 1 }}>
               <FieldGroup>
                 <Field label={'Coefficients'}>
@@ -181,12 +222,14 @@ export default class App extends React.PureComponent<{}, State> {
                   <Options
                     options={mathOperatorsArr}
                     value={this.state.terminatingOperation}
-                    onChangeValue={this.valueChange('terminatingOperation')}
+                    onChangeValue={(value) =>
+                      this.valueChange('terminatingOperation')(String(value))
+                    }
                   />
                   <Input
                     value={this.state.terminatingConditionValue}
                     onChangeValue={this.valueChange(
-                      'terminatingConditionValue'
+                      'terminatingConditionValue',
                     )}
                     className={'options-left medium'}
                   />
@@ -271,8 +314,10 @@ export default class App extends React.PureComponent<{}, State> {
             <div>
               <ButtonDropdown
                 value={this.state.method}
-                onClick={this.formSubmit}
-                onChangeValue={this.valueChange('method')}
+                onClick={this.submitForm}
+                onChangeValue={(value) =>
+                  this.valueChange('method')(String(value))
+                }
                 options={MethodsList}
               />
             </div>
