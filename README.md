@@ -66,10 +66,34 @@ descent parser; `eval` and `new Function` are never used. ODE expressions use
 `x` and `y`; second-order boundary-value expressions use `x`, `y`, and `yp` for
 y'.
 
+### LaTeX support and equation preview
+
+Every method has an **Equation preview** card with a switchable **Text /
+LaTeX** view. The preview reflects the current inputs: polynomials, entered
+functions, integrals with bounds, finite-difference quotients, matrix systems,
+and ODEs with boundary or initial conditions. The LaTeX view is typeset with
+KaTeX, loaded lazily so the initial app bundle stays small.
+
+Expression fields accept common LaTeX input directly, including:
+
+- `\frac{a}{b}`, `\dfrac`, `\tfrac`
+- `\sqrt{x}`, `\sqrt[3]{x}`, `\sqrt[n]{x}`
+- superscripts such as `x^{2}` and `e^{x}`
+- `\pi`, `\tau`, `\cdot`, `\times`, `\div`, and spacing commands
+- `\left( ... \right)` and `\left[ ... \right]`
+- `\sin(x)`, `\cos(x)`, `\tan(x)`, `\ln(x)`, `\log_{10}(x)`, `\arcsin(x)`, and other supported function commands
+- optional `$ ... $`, `$$ ... $$`, `\( ... \)`, or `\[ ... \]` delimiters
+
+Unsupported commands and malformed groups produce inline expression errors.
+Numeric fields (coefficients, matrix entries, points, and data tables) keep
+their compact numeric input format and are rendered as math in the preview.
+
 ### Some features
 
 - One persistent, grouped method navigator with a method search field
 - Mobile method picker that replaces the sidebar on narrow screens
+- Switchable Text / LaTeX equation preview with lazily loaded KaTeX typesetting
+- LaTeX-style expression input with fractions, roots, powers, Greek constants, and function commands
 - Consistent forms, primary actions, inline validation errors, and result summaries
 - Progressive disclosure for expression help, rounding rules, and the values locator
 - Possible-root analysis, tabulated values, and sign-change intervals for polynomials
@@ -81,6 +105,7 @@ y'.
 - React 19 + TypeScript 5.9 (latest supported by `typescript-eslint`)
 - webpack 5 + Babel 8
 - Dart Sass
+- KaTeX 0.19 for LaTeX rendering (lazy-loaded async chunks)
 - ESLint 10 (flat config) + Prettier 3
 - Vitest 5 + GitHub Actions CI
 

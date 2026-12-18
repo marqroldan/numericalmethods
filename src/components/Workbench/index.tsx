@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import ExpressionMethodWorkspace from './ExpressionMethodWorkspace';
 import PolynomialRootWorkspace from './PolynomialRootWorkspace';
+import type { FormulaViewMode } from './formulaBuilders';
 import {
   METHOD_GROUPS,
   NAVIGATION_METHODS,
@@ -37,6 +38,20 @@ function SyntaxGuide() {
           <code>y</code>; second-order BVP expressions use <code>x</code>,{' '}
           <code>y</code>, and <code>yp</code> for y′. Angles are radians.
         </p>
+        <p>
+          <strong>LaTeX input:</strong> expression fields also accept commands
+          such as <code>{'\\frac{a}{b}'}</code>, <code>{'\\sqrt{x}'}</code>,{' '}
+          <code>{'\\sqrt[3]{x}'}</code>, <code>{'x^{2}'}</code>,{' '}
+          <code>{'\\pi'}</code>, <code>{'\\cdot'}</code>, and{' '}
+          <code>{'\\sin\\left(x\\right)'}</code>. Dollar signs around the whole
+          expression are optional.
+        </p>
+        <p>
+          <strong>Equation preview:</strong> use the <code>Text</code> /{' '}
+          <code>LaTeX</code> switch on the preview card to change how the
+          current equations are displayed. Inputs below stay editable in either
+          mode.
+        </p>
       </div>
     </details>
   );
@@ -46,6 +61,7 @@ export default function Workbench() {
   const [selectedMethodId, setSelectedMethodId] =
     useState<string>(DEFAULT_METHOD_ID);
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<FormulaViewMode>('latex');
 
   const filteredGroups = useMemo(() => filterMethodGroups(query), [query]);
   const selectedMethod =
@@ -236,12 +252,16 @@ export default function Workbench() {
             <PolynomialRootWorkspace
               key={selectedMethod.id}
               method={selectedMethod}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
             />
           ) : (
             <ExpressionMethodWorkspace
               key={selectedMethod.id}
               method={selectedMethod}
               actionLabel={actionLabel}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
             />
           )}
         </main>

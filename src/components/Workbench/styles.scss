@@ -636,23 +636,141 @@ details[open] > .AdvancedPanel__summary::before {
   gap: 10px;
 }
 
+/* ------------------------------------------------------ equation preview */
+
+.FormulaCard {
+  min-width: 0;
+  padding: 14px 16px 15px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.FormulaCard__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.FormulaCard__label {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+
+.ViewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ViewToggle__button {
+  min-height: 28px;
+  padding: 0 12px;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  transition:
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.ViewToggle__button:hover {
+  color: var(--text);
+}
+
+.ViewToggle__button--active {
+  color: #f4fffb;
+  background: #173b32;
+  box-shadow: inset 0 0 0 1px rgba(71, 215, 171, 0.18);
+}
+
+.FormulaCard__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.FormulaCard__math {
+  min-width: 0;
+  padding: 2px 0 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: #e8f2ef;
+}
+
+.FormulaCard__math .katex-display {
+  margin: 0;
+  text-align: left;
+}
+
+.FormulaCard__math .katex-display > .katex {
+  font-size: 1.1em;
+  text-align: left;
+  white-space: normal;
+}
+
+.FormulaCard__text {
+  display: block;
+  color: #dffbf2;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.LatexRenderer {
+  display: block;
+}
+
+.LatexFallback {
+  display: inline-block;
+  color: #dffbf2;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.LatexFallback--loading {
+  opacity: 0.72;
+}
+
 /* ------------------------------------------------- polynomial overview */
 
 .PolynomialMeta {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(250px, 1fr);
-  gap: 22px;
-  align-items: start;
-  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 16px;
   margin-bottom: 22px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
-.PolynomialMeta__formulaBlock,
 .PolynomialMeta__rootsBlock {
   min-width: 0;
+  max-width: 100%;
 }
 
 .PolynomialMeta__label {
@@ -666,28 +784,10 @@ details[open] > .AdvancedPanel__summary::before {
   text-transform: uppercase;
 }
 
-.PolynomialFormula {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 7px;
-  color: var(--text);
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.PolynomialFormula__prefix {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
-.PolynomialFormula code {
-  color: #dffbf2;
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 550;
-  overflow-wrap: anywhere;
+.PolynomialMeta .CompactTableScroll {
+  width: fit-content;
+  min-width: 290px;
+  max-width: 100%;
 }
 
 .PolynomialMeta__placeholder {
@@ -1104,10 +1204,18 @@ details[open] > .AdvancedPanel__summary::before {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .FormulaCard {
+    padding: 12px 13px 13px;
+    margin-bottom: 18px;
+  }
+
+  .ViewToggle__button {
+    min-height: 32px;
+  }
+
   .PolynomialMeta {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
     margin-bottom: 20px;
+    padding: 12px 13px;
   }
 
   .AdvancedPanel__body,

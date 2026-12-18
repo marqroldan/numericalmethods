@@ -1,26 +1,37 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type { NumericalResult } from '@Numerical';
 
 import { getInitialValues } from './catalog';
+import FormulaPreview from './FormulaPreview';
+import { buildFormulaPreview } from './formulaBuilders';
+import type { FormulaViewMode } from './formulaBuilders';
 import ResultView, { EmptyResult, ErrorAlert } from './ResultView';
 import type { MethodDefinition } from './types';
 
 interface Props {
   method: MethodDefinition;
   actionLabel: string;
+  viewMode: FormulaViewMode;
+  onViewModeChange: (mode: FormulaViewMode) => void;
 }
 
 export default function ExpressionMethodWorkspace({
   method,
   actionLabel,
+  viewMode,
+  onViewModeChange,
 }: Props) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     getInitialValues(method),
   );
   const [result, setResult] = useState<NumericalResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formulaPreview = useMemo(
+    () => buildFormulaPreview(method.id, values),
+    [method.id, values],
+  );
 
   const updateValue = (name: string, value: string) => {
     setValues((previous) => ({ ...previous, [name]: value }));
@@ -49,6 +60,12 @@ export default function ExpressionMethodWorkspace({
 
   return (
     <>
+      <FormulaPreview
+        preview={formulaPreview}
+        viewMode={viewMode}
+        onViewModeChange={onViewModeChange}
+      />
+
       <form className="MethodForm" onSubmit={handleSubmit}>
         <div className="FieldGrid">
           {method.fields.map((field) => {

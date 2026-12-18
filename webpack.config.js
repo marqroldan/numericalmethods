@@ -140,15 +140,19 @@ module.exports = (_, argv = {}) => {
           vendors: {
             test: /[\\/]node_modules[\\/]/,
             name: 'vendors',
-            chunks: 'all',
+            // Only initial dependencies belong in the eager vendor chunk;
+            // lazily imported libraries such as KaTeX stay in async chunks.
+            chunks: 'initial',
+            priority: 10,
           },
         },
       },
     },
 
     performance: {
-      // React plus the full method workbench is ~334 KiB raw and ~100 KiB
-      // gzipped; keep the budget explicit so only genuine regressions warn.
+      // React plus the workbench shell is ~350 KiB raw in the initial
+      // entrypoint. KaTeX and its styles are emitted as lazy async chunks, so
+      // this budget covers the eager payload without including math rendering.
       maxAssetSize: 360 * 1024,
       maxEntrypointSize: 360 * 1024,
     },

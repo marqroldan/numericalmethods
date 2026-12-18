@@ -5,7 +5,10 @@ import type { NumericalResult } from '@Numerical';
 import { formatNumber } from '@Numerical';
 import { countPossibleRoots } from '@Utils/math';
 
+import FormulaPreview from './FormulaPreview';
 import ResultView, { EmptyResult, ErrorAlert } from './ResultView';
+import { buildFormulaPreview } from './formulaBuilders';
+import type { FormulaViewMode } from './formulaBuilders';
 import {
   ROUNDING_FIELDS,
   createPolynomialFormValues,
@@ -18,12 +21,18 @@ import type { PolynomialMethodDefinition } from './polynomialRoot';
 
 interface Props {
   method: PolynomialMethodDefinition;
+  viewMode: FormulaViewMode;
+  onViewModeChange: (mode: FormulaViewMode) => void;
 }
 
 const ACTION_LABEL = 'Find root';
 const MAX_TABULATED_ROWS = 200;
 
-export default function PolynomialRootWorkspace({ method }: Props) {
+export default function PolynomialRootWorkspace({
+  method,
+  viewMode,
+  onViewModeChange,
+}: Props) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     createPolynomialFormValues(),
   );
@@ -39,6 +48,10 @@ export default function PolynomialRootWorkspace({ method }: Props) {
   const possibleRoots = useMemo(
     () => (preview ? countPossibleRoots(preview.coefficientsDescending) : []),
     [preview],
+  );
+  const formulaPreview = useMemo(
+    () => buildFormulaPreview(method.id, values),
+    [method.id, values],
   );
   const tabulation = useMemo(
     () =>
@@ -88,21 +101,13 @@ export default function PolynomialRootWorkspace({ method }: Props) {
 
   return (
     <>
-      <section className="PolynomialMeta" aria-label="Polynomial overview">
-        <div className="PolynomialMeta__formulaBlock">
-          <span className="PolynomialMeta__label">Polynomial</span>
-          {preview ? (
-            <div className="PolynomialFormula">
-              <span className="PolynomialFormula__prefix">f(x) =</span>{' '}
-              <code>{preview.expression}</code>
-            </div>
-          ) : (
-            <p className="PolynomialMeta__placeholder">
-              Enter numeric coefficients to preview f(x).
-            </p>
-          )}
-        </div>
+      <FormulaPreview
+        preview={formulaPreview}
+        viewMode={viewMode}
+        onViewModeChange={onViewModeChange}
+      />
 
+      <section className="PolynomialMeta" aria-label="Polynomial overview">
         <div className="PolynomialMeta__rootsBlock">
           <span className="PolynomialMeta__label">
             Possible root combinations

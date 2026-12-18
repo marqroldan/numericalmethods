@@ -1,3 +1,4 @@
+import { LatexInputError, normalizeLatexInput } from './latexInput';
 import { NumericalError } from './types';
 
 export class ExpressionError extends NumericalError {
@@ -7,8 +8,9 @@ export class ExpressionError extends NumericalError {
   }
 }
 
-type Node =
+export type Node =
   | { type: 'number'; value: number }
+  | { type: 'constant'; name: 'pi' | 'e' | 'tau'; value: number }
   | { type: 'variable'; name: string }
   | { type: 'unary'; operator: '+' | '-'; operand: Node }
   | {
@@ -387,7 +389,11 @@ class Parser {
       }
 
       if (Object.prototype.hasOwnProperty.call(CONSTANTS, name)) {
-        return { type: 'number', value: CONSTANTS[name] };
+        return {
+          type: 'constant',
+          name: name as 'pi' | 'e' | 'tau',
+          value: CONSTANTS[name],
+        };
       }
 
       if (this.variables.has(name)) {
@@ -434,6 +440,7 @@ const isOne = (node: Node): boolean => isNumberNode(node) && node.value === 1;
 const simplify = (node: Node): Node => {
   switch (node.type) {
     case 'number':
+    case 'constant':
     case 'variable':
       return node;
     case 'unary': {
@@ -514,6 +521,8 @@ const unaryMinus = (operand: Node): Node =>
 const differentiate = (node: Node, variable: string): Node => {
   switch (node.type) {
     case 'number':
+      return num(0);
+    case 'constant':
       return num(0);
     case 'variable':
       return num(node.name === variable ? 1 : 0);
@@ -745,9 +754,14 @@ const differentiate = (node: Node, variable: string): Node => {
   }
 };
 
+export const differentiateAst = (node: Node, variable: string): Node =>
+  simplify(differentiate(node, variable.toLowerCase()));
+
 const evaluateNode = (node: Node, scope: Record<string, number>): number => {
   switch (node.type) {
     case 'number':
+      return node.value;
+    case 'constant':
       return node.value;
     case 'variable': {
       const value = scope[node.name];
@@ -840,22 +854,30 @@ const normalizeSource = (source: string): string => {
     .replace(/\*\*/g, '^');
 };
 
-export const compileExpression = (
-  rawSource: string,
-  variables: string[] = ['x'],
-): CompiledExpression => {
+const prepareSource = (rawSource: string): string => {
   if (typeof rawSource !== 'string' || !rawSource.trim()) {
     throw new ExpressionError('Expression is required.');
   }
 
-  const source = normalizeSource(rawSource.trim());
+  const trimmed = rawSource.trim();
 
-  if (source.length > MAX_EXPRESSION_LENGTH) {
+  if (trimmed.length > MAX_EXPRESSION_LENGTH) {
     throw new ExpressionError(
       `Expression is too long (maximum ${MAX_EXPRESSION_LENGTH} characters).`,
     );
   }
 
+  try {
+    return normalizeSource(normalizeLatexInput(trimmed));
+  } catch (error) {
+    if (error instanceof LatexInputError) {
+      throw new ExpressionError(error.message);
+    }
+    throw error;
+  }
+};
+
+const normalizeVariables = (variables: string[]): string[] => {
   const normalizedVariables = Array.from(
     new Set(variables.map((name) => name.toLowerCase())),
   );
@@ -864,6 +886,24 @@ export const compileExpression = (
     throw new ExpressionError('At least one variable name is required.');
   }
 
+  return normalizedVariables;
+};
+
+export const parseExpressionAst = (
+  rawSource: string,
+  variables: string[] = ['x'],
+): Node => {
+  const source = prepareSource(rawSource);
+  const normalizedVariables = normalizeVariables(variables);
+  return new Parser(source, normalizedVariables).parse();
+};
+
+export const compileExpression = (
+  rawSource: string,
+  variables: string[] = ['x'],
+): CompiledExpression => {
+  const source = prepareSource(rawSource);
+  const normalizedVariables = normalizeVariables(variables);
   const root = new Parser(source, normalizedVariables).parse();
   return compileNode(source, root, normalizedVariables);
 };

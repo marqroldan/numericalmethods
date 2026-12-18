@@ -1,6 +1,7 @@
 export * from './types';
 export * from './format';
 export * from './expression';
+export * from './latex';
 export * from './linearAlgebra';
 export * from './rootFinding';
 export * from './integration';
