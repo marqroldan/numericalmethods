@@ -52,6 +52,14 @@ function SyntaxGuide() {
           current equations are displayed. Inputs below stay editable in either
           mode.
         </p>
+        <p>
+          <strong>Precision:</strong> computation uses your browser&apos;s
+          IEEE-754 double-precision arithmetic. Values such as{' '}
+          <code>0.1 + 0.2</code> or <code>sin(pi)</code> may leave tiny rounding
+          residuals instead of exact mathematical results. Operators are parsed
+          by the app, so <code>^</code> is exponentiation (not bitwise XOR), and
+          trigonometry uses radians.
+        </p>
       </div>
     </details>
   );

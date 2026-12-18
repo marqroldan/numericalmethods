@@ -41,6 +41,20 @@ describe('round', () => {
     expect(round('', 2)).toBe(0);
     expect(round(Number.NaN, 2)).toBeNaN();
   });
+
+  it('rounds decimal halves without binary scaling artefacts', () => {
+    expect(round(1.005, 2)).toBe(1.01);
+    expect(round(2.675, 2)).toBe(2.68);
+    expect(round(1.225, 2)).toBe(1.23);
+    expect(round(-1.005, 2)).toBe(-1);
+    expect(round(-0.0001, 2)).toBe(0);
+  });
+
+  it('leaves values unchanged when a decimal shift would overflow', () => {
+    expect(round(1e308, 100)).toBe(1e308);
+    expect(Number.isFinite(round(1e308, 100))).toBe(true);
+    expect(Number.isInteger(round(1e21, 2))).toBe(true);
+  });
 });
 
 describe('safeToFixed', () => {
@@ -48,6 +62,12 @@ describe('safeToFixed', () => {
     expect(safeToFixed(1.5, 2)).toBe('1.50');
     expect(() => safeToFixed(1, 999)).not.toThrow();
     expect(safeToFixed(Number.NaN, 2)).toBe('NaN');
+  });
+
+  it('uses the decimal rounding helper for display', () => {
+    expect(safeToFixed(1.005, 2)).toBe('1.01');
+    expect(safeToFixed(2.675, 2)).toBe('2.68');
+    expect(safeToFixed(-0.0001, 2)).toBe('0.00');
   });
 });
 

@@ -47,9 +47,11 @@ describe('LaTeX expression rendering', () => {
     expect(expressionToLatex('2pi + tau')).toBe('2\\pi + \\tau');
     expect(expressionToLatex('e^(x)')).toBe('e^{x}');
     expect(expressionToLatex('3.14159')).toBe('3.14159');
-    expect(formatLatexNumber(0.00001)).toBe('10^{-5}');
-    expect(formatLatexNumber(1.5e-5)).toBe('1.5\\times 10^{-5}');
-    expect(formatLatexNumber(-2.5e-5)).toBe('-2.5\\times 10^{-5}');
+    expect(formatLatexNumber(0.00001)).toBe('0.00001');
+    expect(formatLatexNumber(1.5e-7)).toBe('1.5\\times 10^{-7}');
+    expect(formatLatexNumber(-2.5e-7)).toBe('-2.5\\times 10^{-7}');
+    expect(formatLatexNumber(0.30000000000000004)).toBe('0.30000000000000004');
+    expect(formatLatexNumber(3.141592653589793)).toBe('3.141592653589793');
     expect(formatLatexNumber(-0)).toBe('0');
   });
 
@@ -76,6 +78,9 @@ describe('LaTeX expression rendering', () => {
     expect(polynomialToLatex([0, 0, 0])).toBe('0');
     expect(polynomialToLatex([5])).toBe('5');
     expect(polynomialToLatex([0, 1, 0, -1])).toBe('-x^{3} + x');
+    expect(polynomialToLatex([Math.PI, 0, 1])).toBe(
+      'x^{2} + 3.141592653589793',
+    );
   });
 
   it('rejects malformed expressions in the renderer', () => {
@@ -131,5 +136,21 @@ describe('LaTeX input support', () => {
     expect(() => value('\\frac{1}')).toThrow(/missing an argument/);
     expect(() => value('x}')).toThrow(/Unexpected "}"/);
     expect(() => value('\\log_{7}(x)')).toThrow(/Unsupported logarithm base/);
+  });
+});
+
+describe('browser floating-point transparency', () => {
+  it('keeps the typeset preview symbolic while evaluation uses IEEE-754 doubles', () => {
+    expect(expressionToLatex('sin(pi)')).toBe('\\sin\\left(\\pi\\right)');
+    expect(compileExpression('sin(pi)').evaluate()).toBe(Math.sin(Math.PI));
+    expect(compileExpression('sin(pi)').evaluate()).not.toBe(0);
+    expect(compileExpression('0.1 + 0.2').evaluate()).toBe(0.30000000000000004);
+  });
+
+  it('reports floating-point overflow as an expression error', () => {
+    expect(() => compileExpression('10^400').evaluate()).toThrow(/non-finite/);
+    expect(() => compileExpression('1e308 * 10').evaluate()).toThrow(
+      /non-finite/,
+    );
   });
 });

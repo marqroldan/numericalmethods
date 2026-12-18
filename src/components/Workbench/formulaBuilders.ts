@@ -1,8 +1,6 @@
 import {
   expressionToLatex,
   formatLatexNumber,
-  formatNumber,
-  formatPolynomial,
   parseMatrix,
   parseNumberList,
   polynomialToLatex,
@@ -41,6 +39,34 @@ const expressionLatex = (
   }
 };
 
+const polynomialText = (
+  coefficientsAscending: number[],
+  variable = 'x',
+): string => {
+  const terms: string[] = [];
+
+  for (let index = coefficientsAscending.length - 1; index >= 0; index -= 1) {
+    const coefficient = coefficientsAscending[index];
+    if (!Number.isFinite(coefficient) || coefficient === 0) continue;
+
+    const absoluteValue = Math.abs(coefficient);
+    const magnitude =
+      absoluteValue === 1 && index > 0 ? '' : String(absoluteValue);
+    const variableText =
+      index === 0 ? '' : index === 1 ? variable : `${variable}^${index}`;
+    const body = `${magnitude}${variableText}`;
+    const negative = coefficient < 0;
+
+    terms.push(
+      terms.length === 0
+        ? `${negative ? '-' : ''}${body}`
+        : ` ${negative ? '-' : '+'} ${body}`,
+    );
+  }
+
+  return terms.length ? terms.join('') : '0';
+};
+
 const polynomialLine = (
   values: Record<string, string>,
   name: string,
@@ -51,7 +77,7 @@ const polynomialLine = (
     const coefficients = parseNumberList(raw, 'Coefficients');
     const ascending = [...coefficients].reverse();
     return {
-      text: `${name}(x) = ${formatPolynomial(ascending, 'x', 10)}`,
+      text: `${name}(x) = ${polynomialText(ascending)}`,
       latex: `${name}(x) = ${polynomialToLatex(ascending)}`,
     };
   } catch {
@@ -73,7 +99,7 @@ const latexSymbol = (raw: string, fallback: string): string => {
 };
 
 const matrixText = (matrix: number[][]): string =>
-  `[${matrix.map((row) => `[${row.map((value) => formatNumber(value, 8)).join(', ')}]`).join(', ')}]`;
+  `[${matrix.map((row) => `[${row.map((value) => String(value)).join(', ')}]`).join(', ')}]`;
 
 const matrixLatex = (matrix: number[][]): string =>
   `\\begin{bmatrix} ${matrix
@@ -81,7 +107,7 @@ const matrixLatex = (matrix: number[][]): string =>
     .join(' \\\\ ')} \\end{bmatrix}`;
 
 const vectorText = (vector: number[]): string =>
-  `[${vector.map((value) => formatNumber(value, 8)).join(', ')}]`;
+  `[${vector.map((value) => String(value)).join(', ')}]`;
 
 const vectorLatex = (vector: number[]): string =>
   `\\begin{bmatrix} ${vector

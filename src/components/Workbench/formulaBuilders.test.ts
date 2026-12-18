@@ -84,7 +84,9 @@ describe('equation previews', () => {
     });
 
     expect(preview.lines[0].latex).toBe('f(x) = \\sin\\left(x\\right)');
-    expect(preview.lines[1].latex).toBe('\\int_{0}^{3.141592654} f(x)\\,dx');
+    expect(preview.lines[1].latex).toBe(
+      '\\int_{0}^{3.141592653589793} f(x)\\,dx',
+    );
     expect(preview.lines[1].text).toContain(
       'from x = 0 to x = 3.141592653589793',
     );
@@ -176,7 +178,7 @@ describe('equation previews', () => {
     });
     expect(shooting.lines[0].latex).toContain("y'' = -y");
     expect(shooting.lines[0].latex).toContain('y(0) = 0');
-    expect(shooting.lines[0].latex).toContain('y(1.570796327) = 1');
+    expect(shooting.lines[0].latex).toContain('y(1.5707963267948966) = 1');
     expect(shooting.lines[0].text).toContain('y(1.5707963267948966) = 1');
   });
 
@@ -196,5 +198,25 @@ describe('equation previews', () => {
     expect(
       buildFormulaPreview('newton-divided-difference', {}).lines[0].latex,
     ).toContain('\\prod_{j=0}^{k-1}');
+  });
+
+  it('preserves full JavaScript number values in previews instead of silently rounding them', () => {
+    const polynomial = buildFormulaPreview('bisection', {
+      ...createPolynomialFormValues(),
+      coefficients: '0.1 0.30000000000000004 1',
+    });
+    expect(polynomial.lines[0].text).toBe(
+      'f(x) = 0.1x^2 + 0.30000000000000004x + 1',
+    );
+    expect(polynomial.lines[0].latex).toBe(
+      'f(x) = 0.1x^{2} + 0.30000000000000004x + 1',
+    );
+
+    const system = buildFormulaPreview('gauss-jacobi', {
+      matrixA: '0.1 0.2\n0.30000000000000004 1',
+      vectorB: '0.30000000000000004 1',
+    });
+    expect(system.lines[0].text).toContain('0.30000000000000004');
+    expect(system.lines[0].latex).toContain('0.30000000000000004');
   });
 });

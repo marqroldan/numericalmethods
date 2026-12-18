@@ -107,6 +107,11 @@ export default function ResultView({ result }: { result: NumericalResult }) {
           </section>
         );
       })}
+
+      <p className="ResultFootnote">
+        Computed in your browser with IEEE-754 double precision. Displayed
+        values are rounded; residuals near zero may be floating-point noise.
+      </p>
     </section>
   );
 }

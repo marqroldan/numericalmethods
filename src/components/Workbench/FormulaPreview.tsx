@@ -64,6 +64,13 @@ export default function FormulaPreview({
           ),
         )}
       </div>
+      <p className="FormulaCard__note">
+        <span>
+          Preview reflects your input. Computation uses browser IEEE-754
+          double-precision numbers, so results may differ slightly from exact
+          arithmetic.
+        </span>
+      </p>
     </section>
   );
 }

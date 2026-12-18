@@ -38,30 +38,24 @@ const OPERATOR_FUNCTIONS = new Set([
   'atan2',
 ]);
 
-/** Format a number for use inside a LaTeX expression. */
+/**
+ * Format a number for use inside a LaTeX expression without hiding the value
+ * that JavaScript will actually evaluate. JavaScript's shortest round-trip
+ * decimal representation is used, including scientific notation when needed.
+ */
 export const formatLatexNumber = (value: number): string => {
   if (!Number.isFinite(value)) return '\\text{undefined}';
-  if (Object.is(value, -0)) return '0';
+  if (Object.is(value, -0) || value === 0) return '0';
 
-  const absoluteValue = Math.abs(value);
+  const text = String(value);
+  const scientific = /^(-?)(\d+(?:\.\d+)?)e([+-]?\d+)$/i.exec(text);
 
-  if (Number.isInteger(value) && absoluteValue < 1e12) {
-    return String(value);
-  }
+  if (!scientific) return text;
 
-  if (absoluteValue !== 0 && (absoluteValue < 1e-4 || absoluteValue >= 1e9)) {
-    const [mantissa, exponent] = value
-      .toExponential(8)
-      .replace(/\.?0+e/, 'e')
-      .split('e');
-    const exponentValue = Number(exponent);
-    const coefficient =
-      mantissa === '1' ? '' : mantissa === '-1' ? '-' : `${mantissa}\\times `;
+  const [, sign, mantissa, exponent] = scientific;
+  const coefficient = mantissa === '1' ? '' : `${mantissa}\\times `;
 
-    return `${coefficient}10^{${exponentValue}}`;
-  }
-
-  return String(Number(value.toPrecision(10)));
+  return `${sign}${coefficient}10^{${Number(exponent)}}`;
 };
 
 const isNumericFactor = (node: Node): boolean => {
@@ -264,10 +258,8 @@ export const polynomialToLatex = (
   const terms: string[] = [];
 
   for (let index = coefficientsAscending.length - 1; index >= 0; index -= 1) {
-    const raw = coefficientsAscending[index];
-    if (!Number.isFinite(raw)) continue;
-    const coefficient = Number(raw.toPrecision(12));
-    if (coefficient === 0) continue;
+    const coefficient = coefficientsAscending[index];
+    if (!Number.isFinite(coefficient) || coefficient === 0) continue;
 
     const absoluteValue = Math.abs(coefficient);
     const magnitude =

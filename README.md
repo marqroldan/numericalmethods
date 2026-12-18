@@ -88,12 +88,37 @@ Unsupported commands and malformed groups produce inline expression errors.
 Numeric fields (coefficients, matrix entries, points, and data tables) keep
 their compact numeric input format and are rendered as math in the preview.
 
+### Precision and browser arithmetic
+
+The LaTeX view is a typeset representation of the formula being evaluated; it
+does not imply exact arithmetic. Computation runs in the browser using
+IEEE-754 double-precision numbers, so results are approximations:
+
+- Expressions such as `0.1 + 0.2` or `sin(pi)` can leave tiny rounding
+  residuals instead of exact mathematical values.
+- The LaTeX preview shows JavaScript's shortest round-trip decimal
+  representation of numeric inputs rather than hiding digits behind display
+  rounding. Computed results are rounded only when displayed.
+- Trigonometry uses radians and logarithms are natural. Operators are parsed by
+  the app, so `^` means exponentiation rather than JavaScript bitwise XOR.
+- Overflowing values become non-finite and are reported as expression or
+  computation errors. Integers beyond `Number.MAX_SAFE_INTEGER` (`2^53 - 1`)
+  lose precision.
+- Decimal rounding shifts the decimal exponent as text instead of multiplying
+  by powers of ten, avoiding artefacts such as `1.005 * 100` becoming
+  `100.49999999999999`. Ties follow JavaScript `Math.round` semantics.
+
+Both the equation preview and computed-result areas carry a short in-app note
+about this browser arithmetic so a typeset formula is not mistaken for an exact
+result.
+
 ### Some features
 
 - One persistent, grouped method navigator with a method search field
 - Mobile method picker that replaces the sidebar on narrow screens
 - Switchable Text / LaTeX equation preview with lazily loaded KaTeX typesetting
 - LaTeX-style expression input with fractions, roots, powers, Greek constants, and function commands
+- Explicit floating-point precision notes and decimal-safe display rounding
 - Consistent forms, primary actions, inline validation errors, and result summaries
 - Progressive disclosure for expression help, rounding rules, and the values locator
 - Possible-root analysis, tabulated values, and sign-change intervals for polynomials

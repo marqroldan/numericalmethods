@@ -96,6 +96,23 @@ export const getSignificantDigits = (value: number) => {
   return actualSignificantDigit + getDecimalPlaces(value);
 };
 
+/**
+ * Moves a number's decimal exponent using its shortest string form. This
+ * avoids binary scaling artefacts such as 1.005 * 100 becoming 100.49999999999999.
+ * Returns a non-finite value when the shift overflows or underflows.
+ */
+const shiftDecimalExponent = (value: number, places: number): number => {
+  if (value === 0) return 0;
+
+  const [mantissa, exponent = '0'] = String(value).toLowerCase().split('e');
+  return Number(`${mantissa}e${Number(exponent) + places}`);
+};
+
+/**
+ * Rounds to `dp` decimal places after shifting the decimal exponent as text.
+ * Ties follow Math.round (toward positive infinity), matching the legacy
+ * polynomial solver's original behaviour.
+ */
 export const round = (value: number | string, dp = 0) => {
   if (value === null || value === undefined || value === '') {
     return 0;
@@ -108,9 +125,21 @@ export const round = (value: number | string, dp = 0) => {
   }
 
   const decimalPlaces = normalizeDecimalPlaces(dp);
-  const scaler = 10 ** decimalPlaces;
+  const shifted = shiftDecimalExponent(parsedValue, decimalPlaces);
 
-  return Math.round((parsedValue + Number.EPSILON) * scaler) / scaler;
+  // Extremely large values cannot be represented with additional decimals;
+  // leave them unchanged rather than overflowing to Infinity or NaN.
+  if (!Number.isFinite(shifted)) {
+    return parsedValue;
+  }
+
+  const rounded = Math.round(shifted);
+  if (rounded === 0) {
+    return 0;
+  }
+
+  const result = shiftDecimalExponent(rounded, -decimalPlaces);
+  return Number.isFinite(result) ? result : parsedValue;
 };
 
 /**
@@ -127,7 +156,8 @@ export const safeToFixed = (
     return String(parsedValue);
   }
 
-  return parsedValue.toFixed(normalizeDecimalPlaces(decimalPlaces));
+  const places = normalizeDecimalPlaces(decimalPlaces);
+  return round(parsedValue, places).toFixed(places);
 };
 
 export const coefficientsFactory = (
