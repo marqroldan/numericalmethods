@@ -41,8 +41,11 @@ export const formatPolynomial = (
 ): string => {
   const terms: string[] = [];
 
+  const roundingDigits = Math.min(10, Math.max(0, Math.trunc(digits)));
+
   for (let index = coefficients.length - 1; index >= 0; index -= 1) {
-    const coefficient = coefficients[index];
+    const rawCoefficient = coefficients[index];
+    const coefficient = Number(rawCoefficient.toFixed(roundingDigits));
     const formatted = formatNumber(coefficient, digits);
 
     if (formatted === '0') {
@@ -50,8 +53,8 @@ export const formatPolynomial = (
     }
 
     const negative = coefficient < 0;
-    const magnitude = formatNumber(Math.abs(coefficient), digits);
     const absoluteValue = Math.abs(coefficient);
+    const magnitude = formatNumber(absoluteValue, digits);
     const magnitudeText = absoluteValue === 1 && index > 0 ? '' : magnitude;
 
     let variableText = '';
