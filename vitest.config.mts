@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       '@Methods': path.join(projectRoot, 'src/methods'),
       '@Utils': path.join(projectRoot, 'src/utils'),
+      '@Numerical': path.join(projectRoot, 'src/numerical'),
     },
   },
   test: {

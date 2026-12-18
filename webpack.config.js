@@ -66,6 +66,7 @@ module.exports = (_, argv = {}) => {
         '@Styles': path.resolve(projectRoot, 'src/styles'),
         '@Methods': path.resolve(projectRoot, 'src/methods'),
         '@Utils': path.resolve(projectRoot, 'src/utils'),
+        '@Numerical': path.resolve(projectRoot, 'src/numerical'),
       },
     },
 
