@@ -13,8 +13,18 @@ const METHODS: Array<[string, MethodConstructor]> = [
   ['RegulaFalsi', RegulaFalsi],
 ];
 
-const configure = (method: NumericalMethod) => {
-  method.coefficients = '1 -4 1 -10';
+const BRACKETING_METHODS: Array<[string, MethodConstructor]> = [
+  ['Bisection', Bisection],
+  ['RegulaFalsi', RegulaFalsi],
+];
+
+type NumericIteration = {
+  derivedNumber: number;
+  f_derivedNumber: number;
+};
+
+const configure = (method: NumericalMethod, coefficients = '1 -4 1 -10') => {
+  method.coefficients = coefficients;
   method.terminatingCondition = 'lte';
   method.terminatingConditionValue = '0.00001';
   method.limit = '100';
@@ -45,6 +55,79 @@ describe.each(METHODS)('%s', (_name, Method) => {
     for (const iteration of numericIterations) {
       expect(Number.isFinite(iteration.derivedNumber)).toBe(true);
     }
+
+    const lastIteration = numericIterations[
+      numericIterations.length - 1
+    ] as NumericIteration;
+    expect(Math.abs(lastIteration.f_derivedNumber)).toBeLessThan(1e-3);
+  });
+});
+
+const numericIterationsOf = (method: NumericalMethod) =>
+  method.iterations.filter(
+    (iteration) => 'derivedNumber' in iteration,
+  ) as NumericIteration[];
+
+const lastDerivedNumberOf = (method: NumericalMethod) => {
+  const rows = numericIterationsOf(method);
+  const last = rows[rows.length - 1];
+
+  if (!last) {
+    throw new Error('Expected at least one numeric iteration');
+  }
+
+  return last.derivedNumber;
+};
+
+const hasErrorRow = (method: NumericalMethod) =>
+  method.iterations.some((iteration) => 'error' in iteration);
+
+describe.each(BRACKETING_METHODS)('%s correctness', (_name, Method) => {
+  it.each([
+    ['ascending shallow bracket for root 1', '0', '1.5', 1],
+    ['descending shallow bracket for root 1', '1.5', '0', 1],
+    ['ascending bracket for root 2', '1.5', '3', 2],
+    ['descending bracket for root 2', '3', '1.5', 2],
+  ])('finds the root with %s', (_label, smallest, largest, expectedRoot) => {
+    const method = new Method();
+    configure(method, '1 -3 2');
+    method.process(smallest, largest);
+
+    expect(hasErrorRow(method)).toBe(false);
+    expect(lastDerivedNumberOf(method)).toBeCloseTo(expectedRoot, 3);
+  });
+
+  it('rejects bounds that do not bracket a sign change', () => {
+    const method = new Method();
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    configure(method, '1 0 0.5');
+
+    try {
+      expect(() => method.process('0', '1')).toThrow(
+        'Initial checking failure',
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+
+    expect(method.errorList.join(' ')).toMatch(/do not bracket a root/);
+    expect(method.iterations).toEqual([]);
+  });
+});
+
+describe('Secant seeds', () => {
+  it('allows same-sign seeds and reports the non-finite step', () => {
+    const method = new Secant();
+    configure(method, '1 0 1');
+
+    expect(() => method.process('0', '1')).not.toThrow();
+    expect(
+      method.iterations.some(
+        (iteration) => 'error' in iteration && iteration.error === 'NONFINITE',
+      ),
+    ).toBe(true);
   });
 });
 

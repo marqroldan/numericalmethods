@@ -8,12 +8,14 @@ export default class Bisection extends NumericalMethod {
       this.maxSubtractor = this.largestNumber;
       this.minSubtractor = this.smallestNumber;
 
-      if (resObj.f_derivedNumber > 0) {
-        this.maxSubtractor = this.largestNumber;
-        this.largestNumber = resObj.derivedNumber;
-      } else {
-        this.minSubtractor = this.smallestNumber;
+      const fSmallestNumber = this.polynomialFunction(this.smallestNumber);
+      const hasSameSignAsSmallest =
+        fSmallestNumber * resObj.f_derivedNumber > 0;
+
+      if (hasSameSignAsSmallest) {
         this.smallestNumber = resObj.derivedNumber;
+      } else {
+        this.largestNumber = resObj.derivedNumber;
       }
     };
     this.formula = () => {

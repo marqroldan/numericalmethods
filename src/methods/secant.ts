@@ -2,6 +2,8 @@ import NumericalMethod from './NumericalMethod';
 import type { IterationResult } from './NumericalMethod';
 
 export default class Secant extends NumericalMethod {
+  protected requiresSignChange = false;
+
   constructor() {
     super();
     this.rule = (resObj: IterationResult) => {

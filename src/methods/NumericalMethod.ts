@@ -48,6 +48,13 @@ const MAX_TERMINATING_CONDITION_INPUT_LENGTH = 32;
 
 export default class NumericalMethod {
   protected _errorList: string[] = [];
+
+  /**
+   * Whether the two starting values must bracket a sign change. Methods that
+   * only use the starting values as seeds (Secant) opt out.
+   */
+  protected requiresSignChange = true;
+
   private _terminatingCondition: keyof typeof MathUtils.mathOperators = 'lte';
   protected terminatingOperation =
     MathUtils.mathOperators[this._terminatingCondition];
@@ -313,6 +320,27 @@ export default class NumericalMethod {
       errorList.push(
         `Largest and Smallest number is the same :: ${smallN}, ${largeN}`,
       );
+    }
+
+    if (
+      this.requiresSignChange &&
+      Number.isFinite(parsedSmallNumber) &&
+      Number.isFinite(parsedLargeNumber) &&
+      parsedLargeNumber !== parsedSmallNumber &&
+      this._coefficients.length > 0
+    ) {
+      const fSmall = this.polynomialFunction(parsedSmallNumber);
+      const fLarge = this.polynomialFunction(parsedLargeNumber);
+
+      if (!Number.isFinite(fSmall) || !Number.isFinite(fLarge)) {
+        errorList.push(
+          `Function values at the bounds are not finite :: f(${smallN}) = ${fSmall}, f(${largeN}) = ${fLarge}`,
+        );
+      } else if (fSmall !== 0 && fLarge !== 0 && fSmall > 0 === fLarge > 0) {
+        errorList.push(
+          `Bounds do not bracket a root (same sign) :: f(${smallN}) = ${fSmall}, f(${largeN}) = ${fLarge}`,
+        );
+      }
     }
 
     if (errorList.length) {
