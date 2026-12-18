@@ -1,21 +1,78 @@
 # Numerical Methods
 
-Simple root finder made using numerical methods with React, TypeScript, and
-SCSS.
+Numerical methods workbench built with React, TypeScript, and SCSS. It includes
+a polynomial root-finder workspace and a Method Lab covering root finding,
+integration, differentiation, interpolation/regression, linear systems, and
+ODEs/eigenvalues.
 
 https://marqroldan.github.io/numericalmethods/
 
-### Implemented
+### Implemented methods
 
-- Regula-Falsi
+**Polynomial Root Finder**
+
 - Bisection
+- Regula-Falsi
 - Secant
+
+**Method Lab — Root Finders**
+
+- Newton-Raphson (Newton's Method), with automatic or explicit derivatives
+- Fixed-Point Iteration (MOSS)
+- Muller's Method (real and complex roots)
+- Bairstow's Method (quadratic factors, deflation, real/complex roots)
+
+**Method Lab — Integration**
+
+- Trapezoidal Rule (single and multiple application)
+- Simpson's 1/3 Rule (single and multiple application)
+- Simpson's 3/8 Rule (single and multiple application)
+- Romberg Integration
+- Monte Carlo Integration (seeded)
+
+**Method Lab — Differentiation**
+
+- Forward, Backward, and Centered Divided Differences
+- Richardson's Extrapolation
+
+**Method Lab — Interpolation & Regression**
+
+- Lagrange Interpolating Polynomial
+- Newton's Divided-Difference Interpolating Polynomial
+- Least-Squares Linear Regression
+- Polynomial Regression (normal equations via LU)
+
+**Method Lab — Linear Systems**
+
+- LU Decomposition (partial pivoting)
+- Gauss-Jacobi Method
+- Gauss-Seidel Method
+
+**Method Lab — ODEs & Eigenvalues**
+
+- Euler's Method
+- Runge-Kutta Method (RK4)
+- Boundary Value Problem (Shooting Method for y'' = f(x, y, y'))
+- Eigenvalue Problem (Power Iteration for the dominant eigenvalue)
+
+### Expression syntax
+
+The Method Lab accepts expressions with `+ - * / ^`, parentheses, and implicit
+products such as `2x`, `3sin(x)`, and `(x+1)(x-1)`. Constants include `pi`, `e`,
+and `tau`. Supported functions include `sin`, `cos`, `tan`, `sec`, `csc`, `cot`,
+inverse trig, hyperbolic functions, `exp`, `ln`/`log`, `log10`, `log2`, `sqrt`,
+`cbrt`, `abs`, `sign`, `floor`, `ceil`, `round`, `pow`, `atan2`, `hypot`, `min`,
+and `max`. Angles are radians. Expressions are parsed by a bounded recursive
+descent parser; `eval` and `new Function` are never used. ODE expressions use
+`x` and `y`; second-order boundary-value expressions use `x`, `y`, and `yp` for
+y'.
 
 ### Some features
 
 - Tabulation of values (linear)
 - Possible-root analysis
 - Configurable terminating conditions and rounding rules
+- Family-based Method Lab with validation, summaries, and iteration/extrapolation tables
 
 ### Stack
 

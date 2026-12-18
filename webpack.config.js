@@ -147,10 +147,10 @@ module.exports = (_, argv = {}) => {
     },
 
     performance: {
-      // The React runtime is ~217 KiB raw and ~70 KiB gzipped; keep the
-      // budget explicit so the build fails only on genuine regressions.
-      maxAssetSize: 300 * 1024,
-      maxEntrypointSize: 300 * 1024,
+      // React plus the full method workbench is ~334 KiB raw and ~100 KiB
+      // gzipped; keep the budget explicit so only genuine regressions warn.
+      maxAssetSize: 360 * 1024,
+      maxEntrypointSize: 360 * 1024,
     },
 
     devtool: isProduction ? false : 'eval-cheap-module-source-map',

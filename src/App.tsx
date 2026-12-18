@@ -16,6 +16,7 @@ import PolynomialText from '@Components/PolynomialText';
 import IterationTable from '@Components/IterationTable';
 import PossibleRoots from '@Components/PossibleRoots';
 import TabulatedValues from '@Components/TabulatedValues';
+import Workbench from '@Components/Workbench';
 
 import Options from '@Components/Options';
 import {
@@ -29,6 +30,7 @@ const MethodsList = Object.keys(NumericalMethods);
 
 interface State {
   [key: string]: any;
+  workspace: 'root' | 'lab';
   method: string;
   coefficients: string;
   smallestNumber: string;
@@ -50,6 +52,7 @@ export default class App extends React.PureComponent<{}, State> {
   formRef = React.createRef<HTMLFormElement>();
 
   state: State = {
+    workspace: 'root',
     coefficients: '1 -4 1 -10',
     method: '',
     smallestNumber: '4',
@@ -168,8 +171,47 @@ export default class App extends React.PureComponent<{}, State> {
   };
 
   render() {
+    const workspaceNav = (
+      <nav className="workspaceNav" aria-label="Method workspaces">
+        <button
+          type="button"
+          className={
+            this.state.workspace === 'root'
+              ? 'workspaceNav__tab workspaceNav__tab--active'
+              : 'workspaceNav__tab'
+          }
+          aria-pressed={this.state.workspace === 'root'}
+          onClick={() => this.setState({ workspace: 'root' })}
+        >
+          Polynomial Root Finder
+        </button>
+        <button
+          type="button"
+          className={
+            this.state.workspace === 'lab'
+              ? 'workspaceNav__tab workspaceNav__tab--active'
+              : 'workspaceNav__tab'
+          }
+          aria-pressed={this.state.workspace === 'lab'}
+          onClick={() => this.setState({ workspace: 'lab' })}
+        >
+          Method Lab
+        </button>
+      </nav>
+    );
+
+    if (this.state.workspace === 'lab') {
+      return (
+        <div className="_container">
+          {workspaceNav}
+          <Workbench />
+        </div>
+      );
+    }
+
     return (
       <div className="_container">
+        {workspaceNav}
         <Header>
           <form
             ref={this.formRef}
