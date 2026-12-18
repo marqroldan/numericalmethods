@@ -64,7 +64,7 @@ const optionalNumberField = (
   return raw ? requireNumber(raw, label) : undefined;
 };
 
-function limitRows<T>(rows: T[], notes: string[]): T[] {
+export function limitRows<T>(rows: T[], notes: string[]): T[] {
   if (rows.length <= MAX_DISPLAY_ROWS) return rows;
   notes.push(
     `Showing the first ${MAX_DISPLAY_ROWS} of ${rows.length} rows to keep rendering responsive.`,
@@ -135,9 +135,9 @@ const singleIntegrationFields = (expression: string, a: string, b: string) => [
 export const FAMILIES: FamilyDefinition[] = [
   {
     id: 'root',
-    label: 'Root Finders',
+    label: 'Root Finding',
     blurb:
-      'Expression-based root finding with trig support, complex roots, and automatic derivatives.',
+      'Bracket, refine, or solve equations — from polynomial bisection to complex roots.',
   },
   {
     id: 'integration',
@@ -176,9 +176,9 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'newton-raphson',
     family: 'root',
-    label: "Newton-Raphson (Newton's Method)",
+    label: 'Newton-Raphson',
     description:
-      "Iterates x_(k+1) = x_k - f(x_k)/f'(x_k) from one initial guess. Leave the derivative blank for automatic symbolic differentiation of sin/cos/tan/exp/log/roots and polynomials.",
+      "Newton's method iterates x_(k+1) = x_k - f(x_k)/f'(x_k) from one initial guess. Leave the derivative blank for automatic symbolic differentiation of sin/cos/tan/exp/log/roots and polynomials.",
     fields: [
       {
         name: 'expression',
@@ -193,7 +193,7 @@ export const METHODS: MethodDefinition[] = [
         label: "f'(x) (optional)",
         defaultValue: '',
         wide: true,
-        placeholder: 'Leave blank to differentiate f(x) automatically',
+        placeholder: 'Optional — auto-differentiate f(x)',
       },
       { name: 'initialGuess', label: 'Initial guess x0', defaultValue: '1.5' },
       { name: 'tolerance', label: 'Tolerance', defaultValue: '0.00000001' },
@@ -244,9 +244,9 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'fixed-point',
     family: 'root',
-    label: 'Fixed-Point Iteration (MOSS)',
+    label: 'Fixed-Point Iteration',
     description:
-      'Repeatedly applies x_(k+1) = g(x_k) until the change is within tolerance. Convergence depends on the choice of g and a suitable starting value.',
+      'Also called the method of successive substitution (MOSS), this repeatedly applies x_(k+1) = g(x_k) until the change is within tolerance. Convergence depends on the choice of g and a suitable starting value.',
     fields: [
       {
         name: 'expression',
@@ -491,7 +491,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'trapezoidal-multiple',
     family: 'integration',
-    label: 'Multiple-Application Trapezoidal Rule',
+    label: 'Composite Trapezoidal Rule',
     description:
       'Composite trapezoidal approximation using n subintervals of equal width.',
     fields: [
@@ -565,7 +565,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'simpson13-multiple',
     family: 'integration',
-    label: "Multiple-Application Simpson's 1/3 Rule",
+    label: "Composite Simpson's 1/3 Rule",
     description:
       'Composite Simpson 1/3 rule on n subintervals; n must be an even positive integer.',
     fields: [
@@ -640,7 +640,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'simpson38-multiple',
     family: 'integration',
-    label: "Multiple-Application Simpson's 3/8 Rule",
+    label: "Composite Simpson's 3/8 Rule",
     description:
       'Composite Simpson 3/8 rule on n subintervals; n must be a positive multiple of 3.',
     fields: [
@@ -803,7 +803,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'forward-difference',
     family: 'differentiation',
-    label: 'Forward Divided Difference',
+    label: 'Forward Difference',
     description:
       'Forward difference quotient [f(x+h) - f(x)] / h, a first-order derivative approximation.',
     fields: [
@@ -843,7 +843,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'backward-difference',
     family: 'differentiation',
-    label: 'Backward Divided Difference',
+    label: 'Backward Difference',
     description:
       'Backward difference quotient [f(x) - f(x-h)] / h, a first-order derivative approximation.',
     fields: [
@@ -883,7 +883,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'centered-difference',
     family: 'differentiation',
-    label: 'Centered Divided Difference',
+    label: 'Centered Difference',
     description:
       'Centered difference quotient [f(x+h) - f(x-h)] / (2h), a second-order derivative approximation.',
     fields: [
@@ -923,7 +923,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'richardson',
     family: 'differentiation',
-    label: "Richardson's Extrapolation",
+    label: 'Richardson Extrapolation',
     description:
       'Richardson extrapolation of centered difference quotients, combining rows with factors 4^j to eliminate higher-order error terms.',
     fields: [
@@ -988,7 +988,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'lagrange',
     family: 'interpolation',
-    label: 'Lagrange Interpolating Polynomial',
+    label: 'Lagrange Interpolation',
     description:
       'Builds the unique interpolating polynomial through the supplied distinct data points in Lagrange form, expanded to power coefficients.',
     fields: [
@@ -1050,7 +1050,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'newton-divided-difference',
     family: 'interpolation',
-    label: "Newton's Divided-Difference Interpolating Polynomial",
+    label: 'Newton Divided Differences',
     description:
       'Computes the divided-difference table and Newton form coefficients, then expands the interpolating polynomial to power coefficients.',
     fields: [
@@ -1129,7 +1129,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'least-squares-linear',
     family: 'interpolation',
-    label: 'Least-Squares Linear Regression',
+    label: 'Linear Regression',
     description:
       'Fits the least-squares straight line y = a + b*x and reports coefficients, r^2, predictions, and residuals.',
     fields: [
@@ -1175,7 +1175,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'polynomial-regression',
     family: 'interpolation',
-    label: 'Polynomial Regression (Linear/Polynomial)',
+    label: 'Polynomial Regression',
     description:
       'Fits a polynomial of the chosen degree by solving the normal equations with LU decomposition, reporting coefficients, r^2, predictions, and residuals.',
     fields: [
@@ -1227,9 +1227,9 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'lu-decomposition',
     family: 'linearSystems',
-    label: 'Matrix (LU) Decomposition',
+    label: 'LU Decomposition',
     description:
-      'Computes P*A = L*U using Doolittle elimination with partial pivoting and solves A*x = b by forward/backward substitution.',
+      'Computes P*A = L*U using Doolittle elimination with partial pivoting, then solves A*x = b by forward/backward substitution.',
     fields: [
       {
         name: 'matrixA',
@@ -1274,7 +1274,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'gauss-jacobi',
     family: 'linearSystems',
-    label: 'Gauss-Jacobi Method',
+    label: 'Gauss-Jacobi',
     description:
       'Iteratively solves A*x = b using simultaneously updated Jacobi iterates. Works best for diagonally dominant systems with non-zero diagonal entries.',
     fields: [
@@ -1370,7 +1370,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'gauss-seidel',
     family: 'linearSystems',
-    label: 'Gauss-Seidel Method',
+    label: 'Gauss-Seidel',
     description:
       'Iteratively solves A*x = b using the newest available component values immediately within each sweep. Works best for diagonally dominant systems with non-zero diagonal entries.',
     fields: [
@@ -1523,7 +1523,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'runge-kutta',
     family: 'ode',
-    label: 'Runge-Kutta Method (RK4)',
+    label: 'Runge-Kutta (RK4)',
     description:
       "Classical fourth-order Runge-Kutta integration of y' = f(x, y).",
     fields: [
@@ -1578,7 +1578,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'shooting-bvp',
     family: 'ode',
-    label: 'Boundary Value Problem (Shooting Method)',
+    label: 'Shooting Method (BVP)',
     description:
       "Solves y'' = f(x, y, y') on [a, b] with y(a) = alpha and y(b) = beta. RK4 integrates each shot and the secant method adjusts the unknown initial slope y'(a).",
     fields: [
@@ -1693,7 +1693,7 @@ export const METHODS: MethodDefinition[] = [
   {
     id: 'power-iteration',
     family: 'ode',
-    label: 'Eigenvalue Problem (Power Iteration)',
+    label: 'Power Iteration',
     description:
       'Finds the dominant eigenvalue and corresponding eigenvector of a square matrix by repeated matrix-vector multiplication with Rayleigh quotient estimation.',
     fields: [
@@ -1777,12 +1777,6 @@ export const METHODS: MethodDefinition[] = [
     },
   },
 ];
-
-export const getMethodsForFamily = (familyId: string): MethodDefinition[] =>
-  METHODS.filter((method) => method.family === familyId);
-
-export const getFamily = (familyId: string): FamilyDefinition =>
-  FAMILIES.find((family) => family.id === familyId) ?? FAMILIES[0];
 
 export const getInitialValues = (
   method: MethodDefinition,

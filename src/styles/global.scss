@@ -1,57 +1,130 @@
-@import 'config.scss';
+:root {
+  color-scheme: dark;
+  --bg: #0e1113;
+  --surface: #15191c;
+  --surface-raised: #1a2024;
+  --surface-input: #1c2226;
+  --border: #2a3238;
+  --border-strong: #3b4850;
+  --text: #f2f6f5;
+  --text-muted: #a8b3b0;
+  --text-faint: #879590;
+  --placeholder: #91a09b;
+  --accent: #47d7ab;
+  --accent-bright: #68e3bd;
+  --accent-bright-hover: #82eccc;
+  --accent-ink: #06231c;
+  --focus: #5bc8ff;
+  --danger-text: #ffb4b4;
+  --danger-bg: #2b1618;
+  --danger-border: #7a3035;
+  --warning-text: #ffd27a;
+  --warning-bg: #2a2318;
+  --warning-border: #675126;
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+}
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-body {
-  background-color: #121212;
-  padding: 0;
-  margin: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+html,
 body,
-input {
-  font-family:
-    'Roboto',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    'Oxygen',
-    'Ubuntu',
-    'Cantarell',
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
-  color: #fff;
-}
-
-body,
-html {
-  height: 100%;
-}
-
-code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-}
-
 #root {
   height: 100%;
 }
 
-.form {
-  height: 100%;
+body {
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-.flexCenterBetween {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
-@import 'components/text.scss';
-@import 'components/input.scss';
+button {
+  color: inherit;
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  background: rgba(71, 215, 171, 0.3);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b4850 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3b4850;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #51626d;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

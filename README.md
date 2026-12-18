@@ -1,28 +1,27 @@
 # Numerical Methods
 
-Numerical methods workbench built with React, TypeScript, and SCSS. It includes
-a polynomial root-finder workspace and a Method Lab covering root finding,
-integration, differentiation, interpolation/regression, linear systems, and
-ODEs/eigenvalues.
+Numerical methods workbench built with React, TypeScript, and SCSS. One
+searchable method library covers root finding, integration, differentiation,
+interpolation/regression, linear systems, and ODEs/eigenvalues.
 
 https://marqroldan.github.io/numericalmethods/
 
 ### Implemented methods
 
-**Polynomial Root Finder**
+All methods live in one workspace, grouped by task. Root-finders share one
+group, so there is no separate polynomial-root-finder app to switch to.
 
-- Bisection
-- Regula-Falsi
-- Secant
+**Root Finding**
 
-**Method Lab — Root Finders**
-
-- Newton-Raphson (Newton's Method), with automatic or explicit derivatives
-- Fixed-Point Iteration (MOSS)
+- Bisection, with rounding rules, possible-root combinations, and a values locator
+- Regula Falsi, with the same polynomial tools
+- Secant, with the same polynomial tools
+- Newton-Raphson, with automatic or explicit derivatives
+- Fixed-Point Iteration (method of successive substitution, MOSS)
 - Muller's Method (real and complex roots)
 - Bairstow's Method (quadratic factors, deflation, real/complex roots)
 
-**Method Lab — Integration**
+**Integration**
 
 - Trapezoidal Rule (single and multiple application)
 - Simpson's 1/3 Rule (single and multiple application)
@@ -30,25 +29,25 @@ https://marqroldan.github.io/numericalmethods/
 - Romberg Integration
 - Monte Carlo Integration (seeded)
 
-**Method Lab — Differentiation**
+**Differentiation**
 
 - Forward, Backward, and Centered Divided Differences
 - Richardson's Extrapolation
 
-**Method Lab — Interpolation & Regression**
+**Interpolation & Regression**
 
 - Lagrange Interpolating Polynomial
 - Newton's Divided-Difference Interpolating Polynomial
 - Least-Squares Linear Regression
 - Polynomial Regression (normal equations via LU)
 
-**Method Lab — Linear Systems**
+**Linear Systems**
 
 - LU Decomposition (partial pivoting)
 - Gauss-Jacobi Method
 - Gauss-Seidel Method
 
-**Method Lab — ODEs & Eigenvalues**
+**ODEs & Eigenvalues**
 
 - Euler's Method
 - Runge-Kutta Method (RK4)
@@ -57,7 +56,7 @@ https://marqroldan.github.io/numericalmethods/
 
 ### Expression syntax
 
-The Method Lab accepts expressions with `+ - * / ^`, parentheses, and implicit
+Expression-based methods accept `+ - * / ^`, parentheses, and implicit
 products such as `2x`, `3sin(x)`, and `(x+1)(x-1)`. Constants include `pi`, `e`,
 and `tau`. Supported functions include `sin`, `cos`, `tan`, `sec`, `csc`, `cot`,
 inverse trig, hyperbolic functions, `exp`, `ln`/`log`, `log10`, `log2`, `sqrt`,
@@ -69,10 +68,13 @@ y'.
 
 ### Some features
 
-- Tabulation of values (linear)
-- Possible-root analysis
-- Configurable terminating conditions and rounding rules
-- Family-based Method Lab with validation, summaries, and iteration/extrapolation tables
+- One persistent, grouped method navigator with a method search field
+- Mobile method picker that replaces the sidebar on narrow screens
+- Consistent forms, primary actions, inline validation errors, and result summaries
+- Progressive disclosure for expression help, rounding rules, and the values locator
+- Possible-root analysis, tabulated values, and sign-change intervals for polynomials
+- Configurable stopping conditions, iteration limits, and rounding rules
+- Iteration, extrapolation, and sample tables with sensible display limits
 
 ### Stack
 

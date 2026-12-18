@@ -294,7 +294,9 @@ export default class NumericalMethod {
     }
 
     if (!this._coefficients.length) {
-      errorList.push(`_coefficients is empty :: ${this._coefficients}`);
+      errorList.push(
+        'Enter at least one polynomial coefficient before running the method.',
+      );
     }
 
     if (
@@ -302,23 +304,19 @@ export default class NumericalMethod {
       smallN === undefined ||
       !Number.isFinite(parsedSmallNumber)
     ) {
-      errorList.push(
-        `Value not finite -> smallestNumber :: ${typeof smallN} => ${smallN}`,
-      );
+      errorList.push('The first endpoint x0 must be a finite number.');
     }
     if (
       largeN === null ||
       largeN === undefined ||
       !Number.isFinite(parsedLargeNumber)
     ) {
-      errorList.push(
-        `Value not finite -> largestNumber :: ${typeof largeN} => ${largeN}`,
-      );
+      errorList.push('The second endpoint x1 must be a finite number.');
     }
 
     if (parsedLargeNumber === parsedSmallNumber) {
       errorList.push(
-        `Largest and Smallest number is the same :: ${smallN}, ${largeN}`,
+        'The endpoints x0 and x1 must be different so there is an interval or two distinct seeds.',
       );
     }
 
@@ -334,17 +332,16 @@ export default class NumericalMethod {
 
       if (!Number.isFinite(fSmall) || !Number.isFinite(fLarge)) {
         errorList.push(
-          `Function values at the bounds are not finite :: f(${smallN}) = ${fSmall}, f(${largeN}) = ${fLarge}`,
+          'The polynomial produced a non-finite value at an endpoint. Check the coefficients and endpoints.',
         );
       } else if (fSmall !== 0 && fLarge !== 0 && fSmall > 0 === fLarge > 0) {
         errorList.push(
-          `Bounds do not bracket a root (same sign) :: f(${smallN}) = ${fSmall}, f(${largeN}) = ${fLarge}`,
+          `The endpoints do not bracket a root: f(${smallN}) and f(${largeN}) have the same sign. Choose endpoints where the polynomial changes sign, or an endpoint that is a root.`,
         );
       }
     }
 
     if (errorList.length) {
-      console.error('Errors found', errorList);
       throw new Error('Initial checking failure');
     }
   };
