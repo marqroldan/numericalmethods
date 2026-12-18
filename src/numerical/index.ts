@@ -3,3 +3,4 @@ export * from './format';
 export * from './expression';
 export * from './linearAlgebra';
 export * from './rootFinding';
+export * from './integration';
